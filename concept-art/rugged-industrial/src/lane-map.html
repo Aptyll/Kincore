@@ -1,0 +1,203 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="ui.css">
+<style>
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#0c0e0e}
+#bg{position:absolute;left:0;top:0}
+#map{position:absolute;left:76px;top:118px}
+header{position:absolute;left:0;right:0;top:0;height:96px;padding:22px 48px 0}
+header h1{margin:0;font-size:52px;line-height:1}
+header h1 span{color:var(--hazard)}
+header .sheet{position:absolute;right:48px;top:26px;text-align:right;font-size:15px;color:var(--bone-d)}
+header .sheet b{display:block;font-family:var(--stencil);font-size:34px;color:var(--bone);letter-spacing:.06em}
+.hzline{position:absolute;left:0;right:0;top:100px;height:8px}
+.tick{position:absolute;font-family:var(--mono);font-size:13px;color:var(--bone-d)}
+.lanelab{position:absolute;text-transform:uppercase;font-family:var(--stencil);font-weight:900;font-size:22px;letter-spacing:.12em;color:var(--bone);text-shadow:0 2px 0 #000,0 0 8px #000;white-space:nowrap;transform-origin:0 50%}
+.lanelab small{display:block;font-family:var(--label);font-weight:600;font-size:13px;letter-spacing:.14em;color:var(--bone-d)}
+.pin{position:absolute;display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--bone);text-shadow:0 1px 0 #000,0 0 6px #000}
+.pin i{width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:var(--stencil);font-size:13px;color:var(--hz-black);background:var(--hazard);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#side{position:absolute;left:1112px;top:130px;width:770px}
+.box{padding:18px 22px;margin-bottom:16px}
+.box h3{margin:0 0 10px;font-size:24px}
+.lg{display:grid;grid-template-columns:repeat(2,1fr);grid-gap:12px 20px}
+.lg div{display:flex;gap:12px;align-items:center;font-size:15px;color:#c4bdab;font-weight:500;letter-spacing:.03em;line-height:1.2}
+.lg canvas{flex:none;background:#101212;box-shadow:inset 0 0 0 1px #2d3132}
+.lg b{display:block;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--bone);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.fact{background:#121414;box-shadow:inset 0 0 0 1px #2d3132,inset 0 2px 6px #000;padding:10px 12px}
+.fact b{display:block;font-family:var(--mono);font-weight:400;font-size:32px;color:var(--sodium);line-height:1.05}
+.fact span{font-size:12px;letter-spacing:.12em;font-weight:600;color:var(--bone-d);text-transform:uppercase}
+.notes{margin:0;padding:0 0 0 18px;color:#c4bdab;font-size:16px;line-height:1.38}
+.notes li{margin-bottom:6px}
+.notes b{color:var(--bone);font-weight:600}
+</style></head><body>
+<canvas id="bg"></canvas>
+<canvas id="map"></canvas>
+<header>
+  <h1 class="stencil">The Scrapyard Belt <span>//</span> 5v5 Lane Map</h1>
+  <div class="label" style="margin-top:6px">Kincore concept · Rugged Industrial "Scrapweld" · Tactical plan view, same top-left key light as gameplay</div>
+  <div class="sheet mono">CONCEPT SHEET<b>04 / 05</b></div>
+</header>
+<div class="hzline hazard worn"></div>
+<div id="labels"></div>
+<div id="side">
+  <div class="box plate bolts">
+    <h3 class="stencil">Field Legend</h3>
+    <div class="lg" id="lg"></div>
+  </div>
+  <div class="box plate bolts">
+    <div class="facts">
+      <div class="fact"><b>5v5</b><span>Red vs blue</span></div>
+      <div class="fact"><b>3</b><span>Lanes</span></div>
+      <div class="fact"><b>11</b><span>Bastions / team</span></div>
+      <div class="fact"><b>0:30</b><span>Barge waves</span></div>
+    </div>
+  </div>
+  <div class="box plate bolts">
+    <h3 class="stencil">Layout Rules</h3>
+    <ul class="notes">
+      <li><b>Lanes are drawn by buoy lines</b>, not walls. Dense scrap and rock outside the buoys is slow, and anything that stays in it gets chipped.</li>
+      <li><b>The Shear</b> is a rust-dust current crossing the map diagonally. Ships drift with it, which favours flanking from the top-left.</li>
+      <li><b>Wreck fields</b> (jungle) hold salvage camps: derelict hulks that pay Scrap and module parts when cut open.</li>
+      <li><b>Leviathan Wreck</b> is the main objective. Whoever tows its reactor gets a siege-crane barge in every lane.</li>
+      <li>Both Forges are <b>point-symmetric</b>. The only differences are paint and lights, matching the team color rules.</li>
+    </ul>
+  </div>
+  <div class="box plate bolts">
+    <h3 class="stencil">Match Flow</h3>
+    <div class="facts" style="grid-template-columns:repeat(3,1fr)">
+      <div class="fact"><b>00:00</b><span>Lanes open, barges push, scrap the outer Bastions</span></div>
+      <div class="fact"><b>10:00</b><span>Leviathan reactor goes critical in the Shear</span></div>
+      <div class="fact"><b>20:00+</b><span>Siege-crane barges, Forge smelters exposed</span></div>
+    </div>
+  </div>
+</div>
+<script src="lib.js"></script><script src="ships.js"></script><script src="fx.js"></script><script>
+const M=940;
+function drawForge(ctx,x,y,s,team,seed){
+  const P=new Painter(ctx,{x,y,scale:s,team,seed,wear:0.6});
+  const oct=(r,o=Math.PI/8)=>{const p=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2+o;p.push([Math.cos(a)*r,Math.sin(a)*r]);}return p;};
+  // docking arms
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4; const arm=rectC(-6,26,12,34,[0,0,3,3]).map(([px,py])=>[px*Math.cos(a)-py*Math.sin(a),px*Math.sin(a)+py*Math.cos(a)]);
+    P.plate(arm,{mat:'gun',h:5,rust:0.8,rivets:{spacing:5,inset:1.6,r:0.5}});
+    const e=[Math.cos(a+Math.PI/2)*-60,Math.sin(a+Math.PI/2)*-60]; P.lamp([-Math.sin(a)*58,Math.cos(a)*58],P.team.light,0.9,6);}
+  P.plate(oct(40),{paint:'hazard',stripe:4,h:8,rust:0.7});
+  P.plate(oct(35),{mat:'steel',h:1,rust:0.6,rivets:{spacing:5.5,inset:2}});
+  for(let i=0;i<8;i+=2){const a=i/8*Math.PI*2+Math.PI/8, b=a+Math.PI/4; P.plate([[Math.cos(a)*33,Math.sin(a)*33],[Math.cos(b)*33,Math.sin(b)*33],[Math.cos(b)*22,Math.sin(b)*22],[Math.cos(a)*22,Math.sin(a)*22]],{paint:'team',h:0.5,rust:0.4});}
+  // smelter crucible
+  P.ring([0,0],17,{bolts:16,color:'#3a3a36'});
+  const [cx,cy]=P.T([0,0]); const g=ctx.createRadialGradient(cx,cy,0,cx,cy,12*s);
+  g.addColorStop(0,'#FFF4D6');g.addColorStop(0.35,'#FFB04A');g.addColorStop(0.8,'#B0451A');g.addColorStop(1,'#2a120a');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,11.5*s,0,7);ctx.fill();
+  // slag crust
+  const R=mulberry32(seed);for(let i=0;i<14;i++){ctx.fillStyle=`rgba(40,22,14,${0.4+R()*0.4})`;ctx.beginPath();ctx.arc(cx+(R()-0.5)*15*s,cy+(R()-0.5)*15*s,(1+R()*2.4)*s,0,7);ctx.fill();}
+  glow(ctx,cx,cy,40*s,PAL.sodium,0.5);
+  // two cranes over the crucible
+  for(const a of [0.5,0.5+Math.PI]){const C=new Painter(ctx,{x:x+Math.cos(a)*27*s,y:y+Math.sin(a)*27*s,rot:a-Math.PI/2+0.3,scale:s,team,seed:seed+5,wear:0.6});
+    C.ring([0,0],5,{bolts:6}); C.plate(rectC(-2.2,-30,4.4,32,[0,0,0,0]),{paint:'hazard',stripe:1.6,h:12,rust:0.5}); C.lamp([0,-29],PAL.sodium,0.6,6);}
+}
+function drawLeviathan(ctx,x,y,s,rot,seed){
+  const P=new Painter(ctx,{x,y,rot,scale:s,team:'blue',seed,wear:1});
+  // fore section
+  P.plate([[-14,-70],[14,-70],[22,-52],[22,-6],[16,-2],[4,-8],[-8,0],[-22,-4],[-22,-52]],{mat:'steel',h:4,rust:1,rivets:{spacing:5,missing:0.35},seams:[[[-22,-40],[22,-40]],[[-22,-24],[22,-24]],[[0,-70],[0,-8]]]});
+  P.plate(rectC(-10,-62,20,14,3),{mat:'gun',h:1.2,rust:0.8});
+  // exposed ribs in the break
+  for(let i=-18;i<=18;i+=6) P.plate(rectC(i-1,-6,2,18,0),{mat:'rust',h:3,rust:1});
+  // aft section (rotated off axis: broken spine)
+  const Q=new Painter(ctx,{x:P.T([2,34])[0],y:P.T([2,34])[1],rot:rot+0.32,scale:s,team:'blue',seed:seed+1,wear:1});
+  Q.plate([[-22,-18],[-6,-24],[8,-16],[22,-20],[24,26],[16,34],[-16,34],[-24,26]],{mat:'steel',h:4,rust:1,rivets:{spacing:5,missing:0.35},seams:[[[-24,6],[24,6]]]});
+  for(const xx of [-12,0,12]) Q.nozzle([xx,30],9,9,{glow:false});
+  Q.plate(rectC(-12,-10,24,12,2),{paint:PAL.redWorn,h:0.4,rust:1});
+  // reactor (the objective) glowing through the hull
+  const [rx,ry]=Q.T([0,-2]); glow(ctx,rx,ry,22*s,PAL.sodium,0.5); ctx.fillStyle='#FFE1A8'; ctx.beginPath(); ctx.arc(rx,ry,2.2*s,0,7); ctx.fill();
+  smoke(ctx,rx+8,ry-6,10*s,seed,8,[0.5,-0.4]);
+}
+function drawHulk(ctx,x,y,s,rot,seed){ // salvage camp
+  const P=new Painter(ctx,{x,y,rot,scale:s,team:'red',seed,wear:1});
+  P.plate([[-8,-16],[8,-16],[10,10],[4,16],[-6,14],[-10,8]],{mat:'worn',h:3,rust:1,rivets:{spacing:4,missing:0.4}});
+  P.plate(rectC(-5,-10,10,8,2),{mat:'gun',h:0.6,rust:0.9});
+  P.cyl([-3,6],[9,16],2,{color:'#55544c',h:2});
+}
+Promise.all(["900 20px 'Big Shoulders Stencil'","600 20px 'Barlow Condensed'","20px 'Share Tech Mono'"].map(f=>document.fonts.load(f))).then(()=>{
+  const W=1920,H=1080, b=hiCanvas(document.getElementById('bg'),W,H);
+  drawDustPlane(b,W,H,30,{streaks:60}); b.fillStyle='rgba(8,9,9,.62)'; b.fillRect(0,0,W,H);
+  const hg=b.createLinearGradient(0,0,0,110); hg.addColorStop(0,'rgba(10,11,11,.95)'); hg.addColorStop(1,'rgba(10,11,11,.8)'); b.fillStyle=hg; b.fillRect(0,0,W,100);
+  // map table frame
+  b.save(); b.translate(76,118);
+  const fr=new Painter(b,{x:0,y:0,scale:1,seed:3,wear:0.7});
+  fr.plate(rectC(-26,-6,M+52,M+30,14),{mat:'gun',h:8,rust:0.5,rivets:{spacing:38,inset:12,r:3}});
+  b.restore();
+  const ctx=hiCanvas(document.getElementById('map'),M,M);
+  drawDustPlane(ctx,M,M,12,{streaks:160,scale:0.8});
+  // the shear: rust-dust current along the anti-diagonal (top-left -> bottom-right)
+  ctx.save(); ctx.translate(M/2,M/2); ctx.rotate(Math.PI/4);
+  const sg=ctx.createLinearGradient(0,-90,0,90); sg.addColorStop(0,'rgba(126,63,32,0)'); sg.addColorStop(0.5,'rgba(126,63,32,0.32)'); sg.addColorStop(1,'rgba(126,63,32,0)');
+  ctx.fillStyle=sg; ctx.fillRect(-800,-90,1600,180);
+  const R=mulberry32(9); for(let i=0;i<260;i++){ const y=(R()-0.5)*150, x=(R()-0.5)*1500, L=20+R()*120; ctx.fillStyle=`rgba(201,138,75,${0.04+R()*0.1})`; ctx.fillRect(x,y,L,1+R()*1.4);}
+  ctx.restore();
+  // lane geometry
+  const BF=[92,848], RF=[848,92], E=70;
+  const lanes={top:[[E,800],[E,E+40],[E+40,E],[800,E]],mid:[[130,810],[810,130]],bot:[[140,M-E],[M-E-40,M-E],[M-E,M-E-40],[M-E,140]]};
+  const band=(pts,w)=>{ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);
+    ctx.strokeStyle='rgba(110,108,92,0.13)';ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle='rgba(110,108,92,0.08)';ctx.lineWidth=w*0.5;ctx.stroke();ctx.restore();};
+  for(const k in lanes) band(lanes[k],72);
+  // wreck fields: dense scrap + rocks in the four quadrants between lanes
+  const inField=(x,y)=>{ const dm=Math.abs((x-y))/Math.SQRT2, ds=Math.abs((x+y)-M)/Math.SQRT2;
+    const nearLane = x<E+55||y<E+55||x>M-E-55||y>M-E-55|| Math.abs(x+y-M)<0 ; const nearMid=Math.abs((x+y)-M)>9999;
+    const dmid=Math.abs(x-y)/Math.SQRT2; // distance to TL-BR diagonal (shear)
+    const dlane=Math.abs((x+y)-M)/Math.SQRT2;
+    return !nearLane && Math.abs((y-x))/Math.SQRT2>0 && Math.abs((x - (M - y)))>0 && Math.hypot(x-BF[0],y-BF[1])>150 && Math.hypot(x-RF[0],y-RF[1])>150 && dmid>70 && distMid(x,y)>60; };
+  const distMid=(x,y)=>Math.abs((x-130)*(130-810)-(y-810)*(810-130))/Math.hypot(680,680)*0+Math.abs((x+y)-940)/Math.SQRT2;
+  const RR=mulberry32(14);
+  const rocks=[]; for(let i=0;i<600 && rocks.length<34;i++){const x=RR()*M,y=RR()*M; if(inField(x,y)) rocks.push([x,y,10+RR()*22]);}
+  for(let i=0;i<900;i++){const x=RR()*M,y=RR()*M; if(inField(x,y)) drawScrap(ctx,x,y,3+RR()*7,i+50,RR()*7);}
+  for(const [x,y,r] of rocks) drawRock(ctx,x,y,r,Math.round(x*y)%997,{h:0.5});
+  // buoy lines
+  for(const k in lanes){ const pts=lanes[k]; for(let s=0;s<pts.length-1;s++){ const a=pts[s],c=pts[s+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]),dx=(c[0]-a[0])/L,dy=(c[1]-a[1])/L;
+    for(let t=20;t<L-10;t+=46){ for(const sd of [-1,1]){ const x=a[0]+dx*t-dy*sd*36,y=a[1]+dy*t+dx*sd*36; const blue=(x-y)>0? false:true; // nearer blue forge = blue
+      const tm=Math.hypot(x-BF[0],y-BF[1])<Math.hypot(x-RF[0],y-RF[1])?'blue':'red';
+      ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-2,y-1,5,5); ctx.fillStyle=TEAM[tm].light; ctx.fillRect(x-2,y-2,4,4); glow(ctx,x,y,7,TEAM[tm].light,0.35);} } } }
+  // objectives
+  drawLeviathan(ctx,560,575,1.3,-0.75+Math.PI,7);
+  for(const [x,y,r] of [[250,300,0.4],[330,520,2],[690,640,3.3],[610,420,5],[440,700,1],[500,240,4.2]]) { drawHulk(ctx,x,y,1.1,r,Math.round(x+y)); }
+  // salvage rig (secondary objective) top-left in shear
+  const rig=new Painter(ctx,{x:330,y:340,rot:0.8,scale:1.3,team:'blue',seed:44,wear:0.9});
+  rig.plate(rectC(-16,-16,32,32,6),{paint:'hazard',stripe:3,h:7,rust:0.8}); rig.plate(rectC(-12,-12,24,24,4),{mat:'steel',h:1,rust:0.8,rivets:{spacing:5}}); rig.ring([0,0],7,{bolts:6}); rig.lamp([0,0],PAL.sodium,1.2,10);
+  // bastions: lanes x 3 + 2 at forge
+  const bl=[[E,700],[E,520],[E,340],[235,705],[315,625],[400,540],[240,M-E],[420,M-E],[600,M-E],[150,740],[200,790]];
+  const rl=bl.map(([x,y])=>[M-x,M-y]);
+  bl.forEach(([x,y],i)=>drawBastion(ctx,x,y,0.68,'blue',i+100,Math.PI/4));
+  rl.forEach(([x,y],i)=>drawBastion(ctx,x,y,0.68,'red',i+200,Math.PI/4+Math.PI));
+  // forges
+  drawForge(ctx,BF[0],BF[1],1.45,'blue',11); drawForge(ctx,RF[0],RF[1],1.45,'red',12);
+  // barge waves (tiny)
+  const wave=(x,y,rot,team,n)=>{for(let i=0;i<n;i++){const P=new Painter(ctx,{x:x+Math.cos(rot+Math.PI/2)*i*10,y:y+Math.sin(rot+Math.PI/2)*i*10,rot,scale:0.42,team,seed:i+x,wear:0.8}); SHIPS.barge.draw(P);} };
+  wave(E,470,0,'blue',4); wave(410,530,Math.PI/4,'blue',4); wave(470,M-E,Math.PI/2,'blue',4);
+  wave(M-E,470,Math.PI,'red',4); wave(530,410,Math.PI/4+Math.PI,'red',4); wave(470,E,-Math.PI/2,'red',4);
+  // vignette
+  const vg=ctx.createRadialGradient(M/2,M/2,M*0.35,M/2,M/2,M*0.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.45)'); ctx.fillStyle=vg; ctx.fillRect(0,0,M,M);
+  // grid ticks
+  ctx.strokeStyle='rgba(216,210,194,0.06)'; ctx.lineWidth=1; for(let i=1;i<10;i++){ctx.beginPath();ctx.moveTo(i*M/10+.5,0);ctx.lineTo(i*M/10+.5,M);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*M/10+.5);ctx.lineTo(M,i*M/10+.5);ctx.stroke();}
+  // labels (HTML)
+  const L=document.getElementById('labels'), ox=76, oy=118;
+  const add=(html,cls,x,y,rot=0)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;d.style.left=(ox+x)+'px';d.style.top=(oy+y)+'px';if(rot)d.style.transform=`rotate(${rot}deg)`;L.appendChild(d);};
+  for(let i=0;i<10;i++){ add('ABCDEFGHIJ'[i],'tick',i*M/10+M/20-4,-24+M+30); add(String(i+1),'tick',-20,i*M/10+M/20-8); }
+  add('Top · The Gantry<small>Long lane · solo/duo</small>','lanelab',E+48,160,-90+180);
+  add('Mid · Shear Crossing<small>Short lane · solo</small>','lanelab',380,470,-45);
+  add('Bot · Slag Run<small>Long lane · duo</small>','lanelab',300,M-E-92);
+  add('<i>!</i>Leviathan Wreck','pin',600,640);
+  add('<i>+</i>Salvage Rig','pin',300,385);
+  add('<i>S</i>Salvage camp','pin',705,670);
+  add('Blue Forge','pin',30,M-26); add('Red Forge','pin',M-140,8);
+  // legend icons
+  const lg=document.getElementById('lg');
+  const items=[
+    ['Forge','Team base. Smelter core is the win target.',c=>drawForge(c,32,32,0.42,'blue',3)],
+    ['Bastion','Salvaged gun platform. 3 per lane + 2 at Forge.',c=>drawBastion(c,32,32,0.72,'red',8,0.8)],
+    ['Scrap barges','Lane drones. Waves every 30 s.',c=>{for(let i=0;i<3;i++){const P=new Painter(c,{x:20+i*12,y:34+(i%2)*6,scale:0.6,team:'blue',seed:i}); SHIPS.barge.draw(P);}}],
+    ['Buoy line','Lane edge. Team-lit by the nearest Forge.',c=>{buoy(c,20,32,'blue',1,1.2); buoy(c,44,32,'red',2,1.2);}],
+    ['Salvage camp','Derelict hulk: Scrap and module parts.',c=>drawHulk(c,32,32,1.3,0.6,4)],
+    ['The Shear','Rust-dust current. Ships drift along it.',c=>{c.fillStyle='rgba(126,63,32,.45)';c.fillRect(0,22,64,20);const R=mulberry32(2);for(let i=0;i<30;i++){c.fillStyle=`rgba(201,138,75,${.1+R()*.2})`;c.fillRect(R()*64,24+R()*16,6+R()*14,1);}}],
+  ];
+  for(const [t,d,f] of items){const e=document.createElement('div'); const cv=document.createElement('canvas'); e.appendChild(cv); e.insertAdjacentHTML('beforeend',`<span><b>${t}</b>${d}</span>`); lg.appendChild(e); const c=hiCanvas(cv,64,64); c.fillStyle='#121414'; c.fillRect(0,0,64,64); f(c);}
+  window.__done=true;
+});
+</script></body></html>

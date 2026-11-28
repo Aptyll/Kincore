@@ -1,0 +1,217 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="ui.css">
+<style>
+body{width:1920px;height:1080px;overflow:hidden;position:relative}
+canvas.full{position:absolute;left:0;top:0}
+.abs{position:absolute}
+#top{left:0;right:0;top:0;height:64px;display:flex;align-items:center;padding:0 22px;gap:28px;background:linear-gradient(#141516f2,#101112e6);box-shadow:0 1px 0 #2d3132,0 6px 18px rgba(0,0,0,.6)}
+#top .logo{font-size:30px;letter-spacing:.14em}
+#top .logo span{color:var(--hazard)}
+.tab{text-transform:uppercase;font-family:var(--stencil);font-weight:900;font-size:20px;letter-spacing:.12em;color:var(--bone-d);padding:20px 4px 16px;position:relative}
+.tab.on{color:var(--bone)} .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(45deg,var(--hazard) 0 6px,var(--hz-black) 6px 12px)}
+.cur{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:20px}
+.cur small{font-family:var(--label);font-size:11px;letter-spacing:.14em;color:var(--bone-d);font-weight:600}
+#left{left:18px;top:84px;width:360px;padding:18px}
+.rank{display:flex;gap:14px;align-items:center}
+.rank .badge{width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-family:var(--stencil);font-weight:900;font-size:34px;color:var(--hz-black);background:var(--sodium);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);box-shadow:inset 0 0 0 3px rgba(0,0,0,.3)}
+.xp{height:12px;margin-top:6px} .xp i{background:linear-gradient(180deg,#ffd08a,#e4902c)}
+.ship{display:flex;align-items:center;gap:12px;padding:8px;margin-top:8px;background:#121414;box-shadow:inset 0 0 0 1px #2c2f30;position:relative}
+.ship canvas{flex:none;background:#0c0e0e;box-shadow:inset 0 0 0 1px #2c2f30}
+.ship.sel{box-shadow:inset 0 0 0 2px var(--sodium),0 0 16px rgba(255,176,74,.18)}
+.ship .nm{font-family:var(--stencil);font-weight:900;font-size:22px;letter-spacing:.06em}
+.ship .rl{font-size:12px;letter-spacing:.12em;color:var(--bone-d);font-weight:600;text-transform:uppercase}
+.ship .lv{position:absolute;right:10px;top:8px;font-family:var(--mono);font-size:14px;color:var(--bone-d)}
+.ship.lock{opacity:.6}
+.ship.lock::after{content:"BLUEPRINT 3/5";position:absolute;right:8px;bottom:8px;font-family:var(--stencil);font-weight:900;font-size:13px;letter-spacing:.1em;color:var(--hz-black);background:var(--hazard);padding:1px 6px}
+#right{right:18px;top:84px;width:520px;padding:18px 20px}
+#tree{position:relative;height:420px;margin-top:8px}
+#tree canvas{position:absolute;left:0;top:0}
+.node{position:absolute;width:66px;height:66px;background:#141616;box-shadow:inset 0 0 0 1px #3a3e40,inset 0 2px 6px #000,2px 3px 0 rgba(0,0,0,.5)}
+.node svg{position:absolute;left:15px;top:13px;width:36px;height:36px}
+.node .c{position:absolute;left:0;right:0;bottom:-19px;text-align:center;font-family:var(--mono);font-size:13px;color:var(--sodium)}
+.node.on{box-shadow:inset 0 0 0 2px #cfc8b6,inset 0 2px 6px #000,2px 3px 0 rgba(0,0,0,.5)}
+.node.on::after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;background:var(--sodium);box-shadow:0 0 8px var(--sodium)}
+.node.sel{box-shadow:inset 0 0 0 3px var(--sodium),0 0 20px rgba(255,176,74,.35),2px 3px 0 rgba(0,0,0,.5)}
+.node.lock::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(227,169,32,.28) 0 6px,rgba(20,20,20,.55) 6px 12px)}
+.node.lock svg{opacity:.35}
+.branch{text-transform:uppercase;position:absolute;top:0;font-family:var(--stencil);font-weight:900;font-size:16px;letter-spacing:.14em;color:var(--bone-d);width:110px;text-align:center}
+.detail{margin-top:22px;padding:14px 16px;background:#121414;box-shadow:inset 0 0 0 1px #2c2f30}
+.detail h4{margin:0;font-size:26px}
+.delta{display:flex;justify-content:space-between;font-size:15px;letter-spacing:.08em;font-weight:600;text-transform:uppercase;color:#c4bdab;margin-top:6px}
+.delta b{font-family:var(--mono);font-weight:400}
+.up{color:var(--sodium)} .down{color:#bdb6a5;opacity:.8}
+.btn{display:flex;align-items:center;justify-content:center;font-family:var(--stencil);font-weight:900;letter-spacing:.14em;color:var(--bone);position:relative}
+.btn.install{height:52px;margin-top:14px;font-size:22px;padding:5px}
+.btn.install>span{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;background:linear-gradient(#2a2d2f,#1b1d1e);box-shadow:inset 1px 1px 0 rgba(214,208,190,.18),inset -1px -1px 0 #000}
+#launch{left:50%;bottom:22px;transform:translateX(-50%);width:440px;height:96px;padding:7px}
+#launch>div{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#ffbd5e,#e4902c 60%,#c97618);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35)}
+#launch b{font-family:var(--stencil);font-weight:900;font-size:44px;line-height:.95;letter-spacing:.18em;color:#1a1208}
+#launch small{font-size:13px;letter-spacing:.2em;font-weight:700;color:#3a2610}
+#livery{left:18px;bottom:22px;width:360px;padding:14px 18px}
+.sw{display:flex;gap:10px;margin-top:8px}
+.sw div{flex:1;height:44px;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
+.sw div.on{outline:2px solid var(--sodium);outline-offset:2px}
+.sw span{position:absolute;left:4px;bottom:2px;font-size:10px;letter-spacing:.12em;font-weight:700;color:rgba(255,255,255,.75)}
+.call{position:absolute;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--bone);text-shadow:0 1px 0 #000,0 0 6px #000;display:flex;align-items:center;gap:8px}
+.call i{width:9px;height:9px;background:var(--sodium);box-shadow:0 0 8px var(--sodium)}
+.sheetno{right:22px;bottom:16px;font-family:var(--mono);font-size:13px;color:var(--bone-d);text-align:right}
+</style></head><body>
+<canvas id="floor" class="full"></canvas>
+<div id="top" class="abs">
+  <div class="logo stencil">Kincore <span>//</span> Forge</div>
+  <div class="tab on">Hangar</div><div class="tab">Blueprints</div><div class="tab">Livery</div><div class="tab">Pilots</div><div class="tab">Contracts</div>
+  <div style="flex:1"></div>
+  <div class="cur"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M11 1l3 3 4-1 1 4 3 3-3 3-1 4-4-1-3 3-3-3-4 1-1-4-3-3 3-3 1-4 4 1z" fill="#FFB04A"/><circle cx="11" cy="11" r="4" fill="#141516"/></svg><span style="color:var(--sodium)">1,240</span><small>SCRAP</small></div>
+  <div class="cur"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" fill="none" stroke="#D8D2C2" stroke-width="2"/><path d="M5 7h10M5 10h7M5 13h9" stroke="#D8D2C2" stroke-width="1.5"/></svg>6<small>BLUEPRINTS</small></div>
+  <div class="cur"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 15l4-10h6l4 10z" fill="#A9A79C"/><path d="M7 5h6l-1 3H8z" fill="#E6E0CF"/></svg>32<small>ALLOY</small></div>
+</div>
+
+<div id="left" class="abs plate bolts">
+  <div class="rank"><div class="badge">7</div><div style="flex:1">
+    <div class="stencil" style="font-size:24px">Forge Rank</div>
+    <div class="label" style="font-size:12px;display:flex;justify-content:space-between"><span>Next: Plow Plates unlock</span><span class="mono" style="color:var(--bone)">4,820 / 6,000</span></div>
+    <div class="bar xp"><i style="width:80%"></i></div></div></div>
+  <div class="groove" style="margin:14px 0 4px"></div>
+  <div class="label" style="font-size:12px">Fleet · 4 of 5 built</div>
+  <div id="fleet"></div>
+</div>
+
+<div id="right" class="abs plate bolts">
+  <div style="display:flex;justify-content:space-between;align-items:baseline">
+    <div class="stencil" style="font-size:28px">Workbench</div>
+    <span class="dymo" style="font-size:13px">Bulwark · Hull 07</span>
+  </div>
+  <div id="tree">
+    <canvas id="pipes"></canvas>
+    <div class="branch" style="left:22px">Hull</div><div class="branch" style="left:204px">Ordnance</div><div class="branch" style="left:386px">Engines</div>
+  </div>
+  <div class="detail">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h4 class="stencil">Reinforced Plow Mk II</h4><span class="label" style="font-size:12px">Tier 3 · Hull</span></div>
+    <div class="label" style="font-size:13px;margin-top:2px;color:#a9a291;text-transform:none;letter-spacing:.04em;font-weight:500">Double-plated ram cut from a Leviathan bulkhead. Heavier, slower to turn, hits like a freight car.</div>
+    <div class="delta"><span>Ram damage</span><b class="up">+12%</b></div>
+    <div class="delta"><span>Front armor</span><b class="up">+40</b></div>
+    <div class="delta"><span>Turn rate</span><b class="down">−4%</b></div>
+    <div class="btn install hazard worn"><span>INSTALL <span class="mono" style="font-size:18px;color:var(--sodium);font-weight:400;letter-spacing:.02em">450 SCRAP · 2 PLATES</span></span></div>
+  </div>
+</div>
+
+<div id="livery" class="abs plate bolts">
+  <div style="display:flex;justify-content:space-between"><span class="stencil" style="font-size:20px">Livery</span><span class="label" style="font-size:11px">Paint always ships worn</span></div>
+  <div class="sw">
+    <div class="on" style="background:#2C64A8"><span>BLUE · STD</span></div>
+    <div style="background:#B5332A"><span>RED · STD</span></div>
+    <div style="background:linear-gradient(135deg,#2C64A8 50%,#E3A920 50%)"><span>DOCKER</span></div>
+    <div class="hazard" style="opacity:.5"><span style="color:#fff">LOCKED</span></div>
+  </div>
+</div>
+<div id="launch" class="abs hazard worn"><div><b>LAUNCH</b><small>5v5 · SCRAPYARD BELT · QUEUE 0:42</small></div></div>
+<div class="abs sheetno">CONCEPT SHEET 05 / 05<br>RUGGED INDUSTRIAL "SCRAPWELD"</div>
+<div id="calls"></div>
+
+<script src="lib.js"></script><script src="ships.js"></script><script src="fx.js"></script><script>
+function treadPlate(ctx,W,H,seed){
+  const R=mulberry32(seed);
+  ctx.fillStyle='#2b2e2f'; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=.6; ctx.fillStyle=pattern(ctx,TEX.big,2.2,0,0); ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=.45; ctx.fillStyle=pattern(ctx,TEX.mid,1,30,10); ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+  // diamond tread lozenges
+  const sp=26;
+  for(let y=0,row=0;y<H+sp;y+=sp/2,row++) for(let x=(row%2)*sp/2;x<W+sp;x+=sp){
+    const vert=((x/sp|0)+row)%2===0;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(vert?Math.PI/4:-Math.PI/4);
+    ctx.fillStyle='rgba(6,6,5,.55)'; ctx.fillRect(-7.5+1.4,-1.8+1.6,15,3.6);
+    ctx.fillStyle='rgba(90,92,88,.9)'; ctx.fillRect(-7.5,-1.8,15,3.6);
+    ctx.fillStyle='rgba(205,198,180,.28)'; ctx.fillRect(-7.5,-1.8,15,1.1);
+    ctx.restore();
+  }
+  // plate seams with weld lines every 416px
+  ctx.strokeStyle='rgba(5,5,5,.8)'; ctx.lineWidth=2; for(let x=104;x<W;x+=416){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=150;y<H;y+=416){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // grime, oil stains, rust
+  ctx.globalAlpha=.8; ctx.fillStyle=pattern(ctx,TEX.grime,1.6,0,0); ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=.18; ctx.fillStyle=pattern(ctx,TEX.rustMask,1.4,70,40); ctx.fillRect(0,0,W,H); ctx.globalAlpha=1;
+  for(let i=0;i<14;i++){const x=R()*W,y=R()*H,r=20+R()*70; const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(8,8,6,.55)'); g.addColorStop(0.7,'rgba(10,10,8,.25)'); g.addColorStop(1,'rgba(10,10,8,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(x,y,r,r*(0.5+R()*0.5),R()*3,0,7); ctx.fill();}
+}
+function hose(P,pts,r){ for(let i=0;i<pts.length-1;i++) P.cyl(pts[i],pts[i+1],r,{color:'#252626',h:1.5,rust:0,bands:[0.5],bandW:0.35}); }
+function bez(a,b,c,d,n){const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]]);}return o;}
+Promise.all(["900 20px 'Big Shoulders Stencil'","600 20px 'Barlow Condensed'","20px 'Share Tech Mono'"].map(f=>document.fonts.load(f))).then(()=>{
+  const W=1920,H=1080, ctx=hiCanvas(document.getElementById('floor'),W,H);
+  initTextures(); treadPlate(ctx,W,H,6);
+  const cx=900, cy=560;
+  // painted bay markings (worn paint on deck)
+  const F=new Painter(ctx,{x:cx,y:cy,scale:4,seed:9,wear:0.9});
+  for(const [x,y,w,h] of [[-48,-78,96,4],[-48,74,96,4],[-48,-78,4,156],[44,-78,4,156]]) F.plate(rectC(x,y,w,h,0),{paint:'hazard',stripe:2.2,h:0,rust:0.3,bevel:0.2});
+  ctx.save(); ctx.translate(cx-330,cy+40); ctx.rotate(-Math.PI/2); ctx.font="900 120px 'Big Shoulders Stencil'"; ctx.textAlign='center'; ctx.fillStyle='rgba(227,169,32,.16)'; ctx.fillText('BAY 03',0,0); ctx.restore();
+  ctx.save(); ctx.translate(cx,cy-370); ctx.font="900 34px 'Big Shoulders Stencil'"; ctx.textAlign='center'; ctx.fillStyle='rgba(216,210,194,.18)'; ctx.fillText('▲ LAUNCH RAIL ▲',0,0); ctx.restore();
+  // sodium work-lamp pools
+  for(const [x,y,r] of [[cx-260,cy-260,360],[cx+260,cy+200,380],[cx,cy,520]]){ ctx.save(); ctx.globalCompositeOperation='soft-light'; const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(255,176,74,.55)'); g.addColorStop(1,'rgba(255,176,74,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.restore(); }
+  // vignette
+  const vg=ctx.createRadialGradient(cx,cy,300,cx,cy,1150); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.75)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  // umbilicals from deck ports to ship
+  const D=new Painter(ctx,{x:0,y:0,scale:1,seed:4,wear:0.6});
+  for(const [x,y] of [[cx-230,cy+150],[cx+230,cy-120],[cx+240,cy+240]]){ D.ring([x,y],16,{bolts:6,color:'#3a3c3c'}); D.lamp([x+11,y-11],PAL.sodium,1.4,5); }
+  // cradle clamps
+  for(const s of [-1,1]) for(const y of [-150,40]){ const C=new Painter(ctx,{x:cx+s*178,y:cy+y,rot:s<0?0:Math.PI,scale:4,seed:20+y,wear:0.7});
+    C.plate(rectC(-10,0,14,22,[0,3,3,0]),{mat:'gun',h:2,rust:0.6,rivets:{spacing:5,inset:1.6,r:0.5}}); C.plate(rectC(-2,4,8,14,1),{paint:'hazard',stripe:1.6,h:0.6}); C.cyl([4,11],[10,11],2.2,{color:'#B9B4A4',h:1.6,rust:0}); }
+  // the ship
+  const ship=drawShip(ctx,'bulwark',{x:cx,y:cy,rot:0,scale:4.4,team:'blue',seed:81,wear:0.55,height:6,thrust:0,shadowA:0.6});
+  // hoses (drawn after so they lie over the deck and plug into ship sides)
+  hose(D,bez([cx-230,cy+150],[cx-300,cy+90],[cx-260,cy+40],[cx-172,cy+60],14),6);
+  hose(D,bez([cx+230,cy-120],[cx+320,cy-160],[cx+260,cy-60],[cx+168,cy-50],14),5);
+  hose(D,bez([cx+240,cy+240],[cx+200,cy+300],[cx+120,cy+260],[cx+80,cy+190],14),6);
+  // weld drone working on the plow (the pending install)
+  const wp=ship.T([-18,-50]);
+  const dr=new Painter(ctx,{x:wp[0]-70,y:wp[1]-48,rot:2.2,scale:3,team:'blue',seed:77,wear:0.5});
+  for(const [x,y] of [[-6,-6],[6,-6],[6,6],[-6,6]]) dr.ring([x,y],4,{bolts:0,color:'#2c2e2f',h:6});
+  dr.plate(rectC(-5,-5,10,10,2.5),{mat:'steel',h:6,rust:0.3}); dr.plate(rectC(-2.5,-2.5,5,5,1),{paint:'hazard',stripe:1.2,h:0.3});
+  dr.cyl([0,-3],[0,-12],0.9,{color:COPPER,h:6,rust:0});
+  const tip=dr.T([0,-12]);
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=hexA(PAL.weld,.9); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(wp[0],wp[1]); ctx.stroke(); ctx.restore();
+  glow(ctx,wp[0],wp[1],70,PAL.weld,0.6); glow(ctx,wp[0],wp[1],150,PAL.sodium,0.25); sparks(ctx,wp[0],wp[1],46,70,3); sparks(ctx,wp[0],wp[1],18,120,8,Math.PI*0.65,1.2); embers(ctx,wp[0]+30,wp[1]+40,60,40,5);
+  // overhead gantry beam with crane trolley (highest object: biggest shadow)
+  const G=new Painter(ctx,{x:0,y:0,scale:1,seed:12,wear:0.6});
+  for(const yy of [184]){ G.plate(rectC(380,yy,1140,34,0),{mat:'gun',h:60,shadowA:0.55,rust:0.7,rivets:{spacing:26,inset:6,r:2.2},seams:[[[380,yy+17],[1520,yy+17]]]});
+    G.plate(rectC(380,yy-6,1140,8,0),{paint:'hazard',stripe:9,h:0,rust:0.5}); }
+  G.plate(rectC(cx+60,170,90,62,8),{mat:'steel',h:62,shadowA:0.5,rust:0.6,rivets:{spacing:14,inset:6,r:2}});
+  G.lamp([cx+105,214],PAL.sodium,3,14);
+  G.cyl([cx+105,232],[cx+105,268],3,{color:'#5a5a55',h:40,rust:0});
+  // callouts
+  const call=(x,y,t)=>{const d=document.createElement('div');d.className='call';d.style.left=x+'px';d.style.top=y+'px';d.innerHTML='<i></i>'+t;document.getElementById('calls').appendChild(d);};
+  call(wp[0]+40,wp[1]-90,'Installing: Plow Mk II'); call(cx+250,cy-160,'Fuel umbilical'); call(cx-420,cy+190,'Coolant · 82%');
+  // fleet list
+  const fleet=document.getElementById('fleet');
+  [['bulwark','Vanguard',14,1],['riveter','Gunboat',9],['tender','Support',6],['cutter','Skirmisher',11],['longbore','Artillery',0,0,1]].forEach(([k,r,l,sel,lock])=>{
+    const e=document.createElement('div'); e.className='ship'+(sel?' sel':'')+(lock?' lock':'');
+    const c=document.createElement('canvas'); e.appendChild(c);
+    e.insertAdjacentHTML('beforeend',`<div><div class="nm">${SHIPS[k].name}</div><div class="rl">${r}</div></div>${lock?'':`<div class="lv">MASTERY ${l}</div>`}`);
+    fleet.appendChild(e); const x=hiCanvas(c,64,64); drawShip(x,k,{x:32,y:32,scale:48/SHIPS[k].len,team:'blue',seed:3,wear:0.6,height:4,thrust:0});
+    if(lock){ x.globalCompositeOperation='saturation'; x.fillStyle='#000'; x.fillRect(0,0,64,64); }
+  });
+  // upgrade tree
+  const tree=document.getElementById('tree');
+  const ic={
+    plate:'<path d="M4 6h28v18l-14 8-14-8z" fill="none" stroke="#D8D2C2" stroke-width="3.5"/><circle cx="10" cy="11" r="2" fill="#D8D2C2"/><circle cx="26" cy="11" r="2" fill="#D8D2C2"/>',
+    plow:'<path d="M3 24l15-12 15 12M3 32l15-12 15 12" stroke="#D8D2C2" stroke-width="3.5" fill="none"/><path d="M6 5h24" stroke="#E3A920" stroke-width="4"/>',
+    tank:'<rect x="9" y="3" width="18" height="30" rx="8" fill="none" stroke="#D8D2C2" stroke-width="3.5"/><path d="M9 12h18M9 24h18" stroke="#D8D2C2" stroke-width="2.5"/>',
+    flak:'<circle cx="18" cy="18" r="5" fill="#D8D2C2"/><path d="M18 2v8M18 26v8M2 18h8M26 18h8M7 7l5 5M24 24l5 5M29 7l-5 5M7 29l5-5" stroke="#D8D2C2" stroke-width="3"/>',
+    barrel:'<path d="M12 33V8M24 33V8" stroke="#D8D2C2" stroke-width="5"/><path d="M8 6h8M20 6h8" stroke="#D8D2C2" stroke-width="3"/>',
+    ammo:'<circle cx="18" cy="18" r="13" fill="none" stroke="#D8D2C2" stroke-width="3.5"/><circle cx="18" cy="18" r="4" fill="#D8D2C2"/>',
+    flame:'<path d="M10 3h16v8l-4 4h-8l-4-4z" fill="#D8D2C2"/><path d="M13 18c-2 8 2 12 5 17 3-5 7-9 5-17" fill="#FFB04A"/>',
+    gear:'<path d="M18 4l3 4 5-1 1 5 4 3-3 4 1 5-5 1-3 4-3-4-5 1-1-5-4-3 3-4-1-5 5-1z" fill="none" stroke="#D8D2C2" stroke-width="3"/><circle cx="18" cy="18" r="4" fill="#D8D2C2"/>',
+    bolt:'<path d="M20 2L8 20h8l-3 14 13-19h-8z" fill="#D8D2C2"/>',
+  };
+  const N=[ // col,row,icon,state,cost
+    [0,0,'plate','on'],[0,1,'plow','on'],[0,2,'plow','sel','450'],[0,3,'tank','lock','900'],
+    [1,0,'flak','on'],[1,1,'barrel','on'],[1,2,'ammo','','320'],[1,3,'flak','lock','1.2K'],
+    [2,0,'flame','on'],[2,1,'gear',''  ,'260'],[2,2,'bolt','lock','700'],[2,3,'flame','lock','1.5K'],
+  ];
+  const pos=(c,r)=>[44+c*182,52+r*96];
+  const pc=hiCanvas(document.getElementById('pipes'),480,420);
+  const pipe=(a,b,lit)=>{ const P=new Painter(pc,{x:0,y:0,scale:1,seed:a[0]+b[1],wear:0.6}); P.cyl([a[0]+33,a[1]+33],[b[0]+33,b[1]+33],4,{color:lit?'#7a6a50':'#3b3d3d',h:2,rust:0.4,bands:[0.5],bandW:3});
+    if(lit){ pc.save(); pc.globalCompositeOperation='lighter'; pc.strokeStyle=hexA(PAL.sodium,.55); pc.lineWidth=1.5; pc.beginPath(); pc.moveTo(a[0]+33,a[1]+33); pc.lineTo(b[0]+33,b[1]+33); pc.stroke(); pc.restore(); } };
+  for(let c=0;c<3;c++) for(let r=0;r<3;r++){ const s1=N[c*4+r][3], s2=N[c*4+r+1][3]; pipe(pos(c,r),pos(c,r+1),s1==='on'&&(s2==='on'||s2==='sel')); }
+  pipe(pos(0,1),pos(1,2),false); pipe(pos(1,1),pos(2,2),false);
+  for(const [c,r,i,st,cost] of N){ const [x,y]=pos(c,r); const d=document.createElement('div'); d.className='node '+st; d.style.left=x+'px'; d.style.top=y+'px'; d.innerHTML=`<svg viewBox="0 0 36 36">${ic[i]}</svg>`+(cost&&st!=='on'?`<span class="c">${cost}</span>`:''); tree.appendChild(d); }
+  window.__done=true;
+});
+</script></body></html>

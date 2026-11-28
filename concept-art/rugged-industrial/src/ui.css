@@ -1,0 +1,47 @@
+/* SCRAPWELD UI kit: riveted plates, stencil type, Dymo tape, hazard bands */
+:root{
+  --void:#0A0C0E; --oil:#101112; --gun:#2A2D2F; --plate:#474B4C; --worn:#6E716D; --bare:#A9A79C;
+  --rust:#7E3F20; --rust-b:#B0602E; --hazard:#E3A920; --hz-black:#141414;
+  --red:#B5332A; --red-w:#7A2620; --red-l:#FF5233; --blue:#2C64A8; --blue-w:#1F4170; --blue-l:#3FB4FF;
+  --sodium:#FFB04A; --weld:#FFF4D6; --panel:#1A1C1D; --edge:#3A3D3E; --bone:#D8D2C2; --bone-d:#8A867A;
+  --stencil:'Big Shoulders Stencil',sans-serif; --label:'Barlow Condensed',sans-serif; --mono:'Share Tech Mono',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--void);color:var(--bone);font-family:var(--label);-webkit-font-smoothing:antialiased}
+.stencil{font-family:var(--stencil);font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.mono{font-family:var(--mono)}
+.plate{position:relative;background:
+  url(tex/scratch.png), url(tex/grain.png),
+  linear-gradient(135deg,rgba(255,230,191,.07),rgba(0,0,0,.25)), var(--panel);
+  box-shadow: inset 1px 1px 0 rgba(214,208,190,.16), inset -1px -1px 0 rgba(0,0,0,.7), 0 3px 0 rgba(0,0,0,.5), 3px 6px 14px rgba(0,0,0,.55);
+  --c:10px; clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));
+}
+/* chamfer drop-shadow can't escape clip-path: wrap with .shadowwrap */
+.shadowwrap{filter:drop-shadow(3px 5px 6px rgba(0,0,0,.6))}
+.plate.bolts::before,.plate.bolts::after{content:"";position:absolute;inset:7px;pointer-events:none;background:
+  radial-gradient(circle at 35% 35%,#B4AF9F 0 1px,#55534d 1.6px,#1e1e1c 3px,transparent 3.6px) 0 0/8px 8px no-repeat,
+  radial-gradient(circle at 35% 35%,#B4AF9F 0 1px,#55534d 1.6px,#1e1e1c 3px,transparent 3.6px) 100% 0/8px 8px no-repeat,
+  radial-gradient(circle at 35% 35%,#B4AF9F 0 1px,#55534d 1.6px,#1e1e1c 3px,transparent 3.6px) 0 100%/8px 8px no-repeat,
+  radial-gradient(circle at 35% 35%,#B4AF9F 0 1px,#55534d 1.6px,#1e1e1c 3px,transparent 3.6px) 100% 100%/8px 8px no-repeat}
+.plate.bolts::after{display:none}
+.hazard{background:repeating-linear-gradient(45deg,var(--hazard) 0 10px,var(--hz-black) 10px 20px)}
+.hazard.worn{background:
+  url(tex/scratch.png),
+  radial-gradient(ellipse at 20% 60%,rgba(126,63,32,.55),transparent 40%),
+  radial-gradient(ellipse at 80% 30%,rgba(20,18,14,.5),transparent 35%),
+  repeating-linear-gradient(45deg,var(--hazard) 0 10px,var(--hz-black) 10px 20px)}
+/* Dymo embossed label tape */
+.dymo{display:inline-block;font-family:var(--label);font-weight:600;text-transform:uppercase;letter-spacing:.16em;
+  color:#E9E4D6;padding:2px 10px 1px;background:linear-gradient(180deg,#232425,#141516 55%,#1b1c1d);
+  text-shadow:0 1px 0 rgba(0,0,0,.9),0 -1px 0 rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.8);
+  clip-path:polygon(0 8%,2% 0,98% 0,100% 8%,100% 92%,98% 100%,2% 100%,0 92%)}
+.dymo.red{background:linear-gradient(180deg,#8a2a22,#6c1f19 55%,#7a2620)}
+.dymo.blue{background:linear-gradient(180deg,#2a5a96,#1c3f6b 55%,#244a7d)}
+.label{font-family:var(--label);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:13px;color:var(--bone-d)}
+.groove{height:2px;background:linear-gradient(180deg,rgba(0,0,0,.8) 0 1px,rgba(214,208,190,.12) 1px 2px)}
+/* segmented bars */
+.bar{position:relative;height:14px;background:#0c0d0d;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(214,208,190,.1)}
+.bar>i{position:absolute;left:0;top:0;bottom:0;display:block}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(10,10,10,.9) calc(10% - 2px) 10%)}
+.screw{position:absolute;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#B4AF9F 0 1px,#55534d 1.6px,#1e1e1c 3.2px)}

@@ -1,0 +1,285 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="ui.css">
+<style>
+body{width:1920px;height:1080px;overflow:hidden;position:relative}
+canvas{position:absolute;left:0;top:0}
+.abs{position:absolute}
+/* score */
+#score{left:50%;top:0;transform:translateX(-50%);width:640px;height:74px;display:flex;align-items:stretch}
+#score .side{flex:1;display:flex;align-items:center;gap:6px;padding:0 14px}
+#score .side.r{flex-direction:row-reverse}
+#score .num{font-family:var(--stencil);font-weight:900;font-size:44px;line-height:1;width:58px;text-align:center}
+#score .clock{width:132px;text-align:center;padding-top:9px;background:linear-gradient(#141516,#0e0f10);box-shadow:inset 1px 0 0 #2e3132,inset -1px 0 0 #2e3132}
+#score .clock b{display:block;font-family:var(--mono);font-size:30px;color:var(--bone);font-weight:400;letter-spacing:.04em}
+#score .clock span{font-size:11px;letter-spacing:.2em;color:var(--bone-d);font-weight:600}
+.pchip{width:32px;height:32px;position:relative;background:#0e1010;box-shadow:inset 0 0 0 1px #33373a}
+.pchip canvas{position:absolute;left:0;top:0}
+.pchip.dead{filter:grayscale(1) brightness(.45)}
+.pchip.dead::after{content:attr(data-t);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;color:var(--bone)}
+.pchip .t{position:absolute;left:0;right:0;bottom:-5px;height:3px}
+/* top right */
+#res{right:18px;top:12px;display:flex;gap:10px;align-items:center}
+.scrap{padding:8px 14px 7px 12px;display:flex;align-items:center;gap:10px}
+.scrap b{font-family:var(--mono);font-weight:400;font-size:24px;color:var(--sodium)}
+.sys{font-family:var(--mono);font-size:12px;color:var(--bone-d);line-height:1.4;text-align:right}
+#feed{right:18px;top:72px;width:330px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.kf{display:flex;align-items:center;gap:8px;padding:5px 10px;background:rgba(16,17,18,.82);box-shadow:inset 1px 1px 0 rgba(214,208,190,.08);font-weight:600;letter-spacing:.08em;font-size:14px;text-transform:uppercase}
+.kf .b{color:var(--blue-l)} .kf .r{color:var(--red-l)}
+.kf svg{width:22px;height:14px}
+.kf.old{opacity:.55}
+/* objectives top-left */
+#obj{left:18px;top:12px;width:300px;padding:12px 14px}
+#obj .row{display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.1em;font-weight:600;margin-top:6px;text-transform:uppercase;color:#bdb6a5}
+#obj .row b{font-family:var(--mono);font-weight:400;color:var(--bone)}
+#obj .warn{margin-top:10px;height:26px;display:flex;align-items:center;justify-content:center;font-family:var(--stencil);font-weight:900;font-size:16px;letter-spacing:.12em;color:var(--hz-black);position:relative}
+#obj .warn span{background:var(--hazard);padding:1px 8px}
+/* main hud */
+#hud{left:50%;bottom:0;transform:translateX(-50%);width:820px;height:178px}
+#hud .inner{position:absolute;inset:0;padding:16px 18px 14px;display:flex;gap:16px}
+.portrait{width:146px;height:146px;position:relative;background:#0b0c0c;box-shadow:inset 0 0 0 1px #34383a,inset 0 3px 10px #000}
+.portrait canvas{position:absolute;left:0;top:0}
+.lvl{position:absolute;right:-8px;bottom:-6px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-family:var(--stencil);font-weight:900;font-size:22px;color:var(--hz-black);background:var(--sodium);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.mid{flex:1;display:flex;flex-direction:column;gap:7px}
+.nameRow{display:flex;justify-content:space-between;align-items:center}
+.hp{height:20px} .hp i{background:linear-gradient(180deg,#efe8d6,#b3ab98 60%,#8f887a)}
+.pw{height:10px} .pw i{background:linear-gradient(180deg,#ffd08a,#e4902c)}
+.barlabel{position:absolute;right:8px;top:1px;font-family:var(--mono);font-size:14px;color:var(--bone);z-index:2;text-shadow:0 1px 0 #000,0 0 3px #000}
+.abilities{display:flex;gap:10px;margin-top:4px}
+.ab{width:62px;height:62px;position:relative;background:#121313;box-shadow:inset 0 0 0 1px #3a3e40,inset 0 2px 6px #000}
+.ab svg{position:absolute;left:11px;top:11px;width:40px;height:40px}
+.ab .key{position:absolute;left:-1px;top:-1px;font-family:var(--stencil);font-weight:900;font-size:13px;padding:0 4px;background:#2a2d2f;color:var(--bone);box-shadow:1px 1px 0 #000}
+.ab .cd{position:absolute;inset:0;background:conic-gradient(rgba(5,5,5,.82) 0 68%,transparent 68%);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:24px;color:var(--bone)}
+.ab.ready{box-shadow:inset 0 0 0 2px var(--sodium),0 0 14px rgba(255,176,74,.45),inset 0 0 12px rgba(255,176,74,.25)}
+.ab.lock::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(227,169,32,.55) 0 6px,rgba(20,20,20,.7) 6px 12px);mix-blend-mode:normal}
+.ab .cost{position:absolute;right:3px;bottom:1px;font-family:var(--mono);font-size:11px;color:var(--sodium)}
+.mods{display:grid;grid-template-columns:repeat(3,38px);grid-gap:6px;align-content:start;margin-top:4px}
+.mod{width:38px;height:38px;background:#101111;box-shadow:inset 0 0 0 1px #33373a,inset 0 2px 4px #000;position:relative}
+.mod svg{position:absolute;inset:7px;width:24px;height:24px}
+.mod .k{position:absolute;right:1px;bottom:-1px;font-family:var(--mono);font-size:10px;color:var(--bone-d)}
+.sep{width:2px;background:linear-gradient(90deg,rgba(0,0,0,.8) 0 1px,rgba(214,208,190,.1) 1px)}
+/* minimap */
+#mm{right:14px;bottom:14px;width:276px;height:276px;padding:12px}
+#mm canvas{position:relative}
+#mm .lab{position:absolute;left:14px;top:-22px}
+/* bottom-left: hint + team status */
+#team{left:14px;bottom:14px;width:236px;padding:12px 12px 10px}
+.tm{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.tm .pchip{width:28px;height:28px}
+.tm .bars{flex:1}
+.tm .n{font-size:12px;letter-spacing:.1em;font-weight:600;color:#bdb6a5;display:flex;justify-content:space-between}
+.tm .n b{font-family:var(--mono);font-weight:400;color:var(--bone-d)}
+.tm .bar{height:6px} .tm .bar i{background:var(--blue-l)}
+.hint{left:16px;bottom:226px;font-size:13px;letter-spacing:.12em;color:var(--bone-d);font-weight:600;display:flex;gap:16px}
+.hint kbd{font-family:var(--mono);font-size:12px;color:var(--bone);background:#232526;padding:1px 6px;box-shadow:inset 0 -2px 0 #0b0b0b,inset 0 0 0 1px #3a3d3e;margin-right:5px}
+#cursor{position:absolute;width:44px;height:44px}
+.dmg{position:absolute;font-family:var(--mono);font-size:20px;text-shadow:0 2px 0 #000,0 0 6px #000}
+</style></head><body>
+<canvas id="world"></canvas>
+<canvas id="over"></canvas>
+
+<div id="obj" class="abs plate bolts">
+  <div class="stencil" style="font-size:20px;letter-spacing:.08em">Mid Lane <span style="color:var(--bone-d)">· Shear Crossing</span></div>
+  <div class="groove" style="margin:8px 0 4px"></div>
+  <div class="row"><span>Enemy bastion T2</span><b>62%</b></div>
+  <div class="row"><span>Leviathan wreck</span><b>02:15</b></div>
+  <div class="row"><span>Next barge wave</span><b>00:11</b></div>
+  <div class="warn hazard worn"><span>BASTION RANGE</span></div>
+</div>
+
+<div id="score" class="abs plate" style="--c:14px">
+  <div class="side" id="sb"></div>
+  <div class="num" style="color:var(--blue-l);align-self:center">12</div>
+  <div class="clock"><b>14:32</b><span>FORGE TIME</span></div>
+  <div class="num" style="color:var(--red-l);align-self:center">09</div>
+  <div class="side r" id="sr"></div>
+</div>
+
+<div id="res" class="abs">
+  <div class="sys">PING 38<br>FPS 144</div>
+  <div class="scrap plate" style="--c:7px">
+    <svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 1l3 3 4-1 1 4 3 3-3 3-1 4-4-1-3 3-3-3-4 1-1-4-3-3 3-3 1-4 4 1z" fill="#FFB04A"/><circle cx="11" cy="11" r="4" fill="#1A1C1D"/></svg>
+    <b>1,240</b><span class="label" style="font-size:11px">SCRAP</span>
+  </div>
+</div>
+<div id="feed" class="abs">
+  <div class="kf"><span class="b">Tender</span><svg viewBox="0 0 22 14"><path d="M1 7h14M11 2l6 5-6 5" stroke="#D8D2C2" stroke-width="2.4" fill="none"/></svg><span class="r">Scrap barge ×3</span></div>
+  <div class="kf"><span class="r">Cutter</span><svg viewBox="0 0 22 14"><path d="M1 7h14M11 2l6 5-6 5" stroke="#D8D2C2" stroke-width="2.4" fill="none"/></svg><span class="b">Longbore</span></div>
+  <div class="kf old"><span class="b">Bulwark</span><svg viewBox="0 0 22 14"><path d="M1 7h14M11 2l6 5-6 5" stroke="#D8D2C2" stroke-width="2.4" fill="none"/></svg><span class="r">Bastion B1</span></div>
+</div>
+
+<div id="team" class="abs plate">
+  <div class="label" style="margin-bottom:8px;font-size:12px">Squad</div>
+  <div id="tms"></div>
+</div>
+<div class="abs hint"><span><kbd>RMB</kbd>Move / attack</span><span><kbd>A</kbd>Attack-move</span><span><kbd>S</kbd>Stop</span></div>
+
+<div id="hud" class="abs shadowwrap"><div class="plate bolts" style="position:absolute;inset:0;--c:16px">
+  <div class="hazard worn" style="position:absolute;left:0;right:0;top:0;height:5px;opacity:.85"></div>
+  <div class="inner">
+    <div class="portrait"><canvas id="pc"></canvas><div class="lvl">9</div></div>
+    <div class="mid">
+      <div class="nameRow"><span class="dymo blue" style="font-size:15px">Bulwark · Rustbucket</span><span class="label" style="font-size:12px">ARMOR <b class="mono" style="color:var(--bone);font-weight:400">142</b> &nbsp; SPD <b class="mono" style="color:var(--bone);font-weight:400">310</b></span></div>
+      <div class="bar hp"><i style="width:71%"></i><span class="barlabel">2,560 / 3,600</span></div>
+      <div class="bar pw"><i style="width:54%"></i></div>
+      <div class="abilities">
+        <div class="ab"><svg viewBox="0 0 40 40"><path d="M6 26l14-12 14 12M6 34l14-12 14 12" stroke="#D8D2C2" stroke-width="4" fill="none"/><path d="M8 8h24" stroke="#E3A920" stroke-width="4"/></svg><span class="key">Q</span><span class="cost">60</span></div>
+        <div class="ab"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="5" fill="#D8D2C2"/><path d="M20 3v8M20 29v8M3 20h8M29 20h8M8 8l5 5M27 27l5 5M32 8l-5 5M8 32l5-5" stroke="#D8D2C2" stroke-width="3"/></svg><span class="cd">6</span><span class="key">W</span></div>
+        <div class="ab lock"><svg viewBox="0 0 40 40"><path d="M6 8h28v20l-14 8-14-8z" fill="none" stroke="#D8D2C2" stroke-width="3.5"/><circle cx="12" cy="14" r="2" fill="#D8D2C2"/><circle cx="28" cy="14" r="2" fill="#D8D2C2"/><circle cx="20" cy="26" r="2" fill="#D8D2C2"/></svg><span class="key">E</span><span class="cost" style="color:#fff4d6">90</span></div>
+        <div class="ab ready"><svg viewBox="0 0 40 40"><path d="M12 4h16v8l-4 4H16l-4-4z" fill="#D8D2C2"/><path d="M15 19c-2 8 2 12 5 18 3-6 7-10 5-18" fill="#FFB04A"/><path d="M18 21c-1 5 1 8 2 11 1-3 3-6 2-11" fill="#FFF4D6"/></svg><span class="key">R</span></div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="label" style="font-size:11px;margin-bottom:2px">Salvage modules</div>
+      <div class="mods">
+        <div class="mod"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" fill="none" stroke="#D8D2C2" stroke-width="2.5"/><path d="M7 9h10M7 13h10" stroke="#D8D2C2" stroke-width="2"/></svg><span class="k">1</span></div>
+        <div class="mod"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#D8D2C2" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="#FFB04A"/></svg><span class="k">2</span></div>
+        <div class="mod"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6" stroke="#D8D2C2" stroke-width="2.6" fill="none"/></svg><span class="k">3</span></div>
+        <div class="mod"><svg viewBox="0 0 24 24"><path d="M6 3h12l-3 7h4L8 21l3-8H6z" fill="#D8D2C2"/></svg><span class="k">4</span></div>
+        <div class="mod"></div>
+        <div class="mod hazard worn" style="opacity:.35"></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div id="mm" class="abs plate bolts" style="--c:12px"><canvas id="mmc"></canvas></div>
+<svg id="cursor" viewBox="0 0 44 44" style="left:1172px;top:300px">
+  <g stroke="#141414" stroke-width="5" fill="none"><circle cx="22" cy="22" r="11"/><path d="M22 2v10M22 32v10M2 22h10M32 22h10"/></g>
+  <g stroke="#E3A920" stroke-width="2.6" fill="none"><circle cx="22" cy="22" r="11"/><path d="M22 2v10M22 32v10M2 22h10M32 22h10"/></g>
+  <circle cx="22" cy="22" r="2.5" fill="#FFF4D6"/>
+</svg>
+
+<script src="lib.js"></script><script src="ships.js"></script><script src="fx.js"></script><script>
+const head=(dx,dy)=>Math.atan2(dy,dx)+Math.PI/2;
+function hpBar(c,x,y,w,frac,col,lvl,name,self){
+  const h=7; x=Math.round(x-w/2); y=Math.round(y);
+  c.fillStyle='rgba(8,9,9,.85)'; c.fillRect(x-2,y-2,w+4,h+4);
+  c.fillStyle=self?'#E6DFCD':col; c.fillRect(x,y,w*frac,h);
+  c.fillStyle='rgba(255,255,255,.18)'; c.fillRect(x,y,w*frac,2);
+  c.fillStyle='rgba(8,9,9,.9)'; const seg=w/Math.max(4,Math.round(w/12)); for(let i=seg;i<w-1;i+=seg) c.fillRect(Math.round(x+i),y,1.5,h);
+  if(lvl){ c.fillStyle='#1A1C1D'; c.fillRect(x-22,y-4,18,15); c.fillStyle=self?PAL.sodium:col; c.font="15px 'Share Tech Mono'"; c.textAlign='center'; c.textBaseline='middle'; c.fillText(lvl,x-13,y+4); }
+  if(name){ c.font="600 13px 'Barlow Condensed'"; c.textAlign='left'; c.textBaseline='bottom'; c.fillStyle='rgba(0,0,0,.8)'; c.fillText(name,x+1,y-3); c.fillStyle=PAL.bone; c.fillText(name,x,y-4); }
+}
+Promise.all(["900 20px 'Big Shoulders Stencil'","600 20px 'Barlow Condensed'","20px 'Share Tech Mono'"].map(f=>document.fonts.load(f))).then(()=>{
+  const W=1920,H=1080, ctx=hiCanvas(document.getElementById('world'),W,H);
+  drawDustPlane(ctx,W,H,21,{streaks:220});
+  // lane: a traffic-worn band of lighter dust from bottom-left (blue) to top-right (red)
+  const A=[120,1020],B=[1860,60]; const d=norm([B[0]-A[0],B[1]-A[1]]), n=[-d[1],d[0]];
+  ctx.save(); ctx.translate((A[0]+B[0])/2,(A[1]+B[1])/2); ctx.rotate(Math.atan2(d[1],d[0]));
+  const lg=ctx.createLinearGradient(0,-260,0,260); lg.addColorStop(0,'rgba(90,92,80,0)'); lg.addColorStop(0.5,'rgba(90,92,80,0.10)'); lg.addColorStop(1,'rgba(90,92,80,0)');
+  ctx.fillStyle=lg; ctx.fillRect(-1300,-260,2600,520);
+  const R=mulberry32(5);
+  for(let i=0;i<70;i++){const y=(R()-0.5)*300,x=(R()-0.5)*2400,L=60+R()*300; ctx.fillStyle=`rgba(150,140,115,${0.03+R()*0.05})`; ctx.fillRect(x,y,L,1+R()*1.5);}
+  ctx.restore();
+  // rocks on lane edges
+  const rocks=[[130,150,90,1],[290,80,52,2],[60,330,40,3],[420,170,30,4],[760,90,48,5],[860,40,30,6],[1520,760,95,7],[1660,690,50,8],[1390,840,40,9],[1830,560,60,10],[90,700,60,11],[240,820,34,12],[1160,880,0,0]];
+  for(const [x,y,r,s] of rocks) if(r) drawRock(ctx,x,y,r,s,{color:s%3?'#3B3833':'#45413A'});
+  // scrap fields
+  const RS=mulberry32(77);
+  for(let i=0;i<70;i++){ const side=RS()<0.5?-1:1, t=RS(), off=side*(250+RS()*240);
+    const x=lerp(A[0],B[0],t)+n[0]*off, y=lerp(A[1],B[1],t)+n[1]*off; drawScrap(ctx,x,y,6+RS()*16,i*13+5,RS()*7); }
+  // lane buoys
+  for(let i=1;i<10;i++){ const t=i/10; for(const s of [-1,1]){ const x=lerp(A[0],B[0],t)+n[0]*s*235, y=lerp(A[1],B[1],t)+n[1]*s*235; if(x>20&&x<1900&&y>20&&y<1060) buoy(ctx,x,y,t<0.5?'blue':'red',i*3+(s>0?1:0),1.1);} }
+  // bastion range + bastion
+  rangeRing(ctx,1500,190,360,PAL.redLight);
+  // wreck of a barge (burning)
+  const wr=new Painter(ctx,{x:1185,y:610,rot:2.2,scale:1.1,team:'red',seed:91,wear:1}); SHIPS.barge.draw(wr,{thrust:0});
+  smoke(ctx,1190,600,26,4,10,[0.6,-0.5]); embers(ctx,1190,605,30,26,8); glow(ctx,1188,606,30,PAL.sodium,0.5);
+  drawBastion(ctx,1500,190,2.3,'red',41,head(1090-1500,560-190)+0);
+  // blue drones push up-lane, red drones push down
+  const bd=[[1040,575],[1000,625],[1085,615],[960,580]], rd=[[1250,440],[1300,480],[1235,500]];
+  bd.forEach(([x,y],i)=>drawShip(ctx,'barge',{x,y,rot:head(1,-0.6)+(i-1.5)*0.08,scale:1,team:'blue',seed:200+i,wear:0.8,height:6}));
+  rd.forEach(([x,y],i)=>drawShip(ctx,'barge',{x,y,rot:head(-1,0.6)+(i-1)*0.1,scale:1,team:'red',seed:300+i,wear:0.8,height:6}));
+  // ships
+  const cut=drawShip(ctx,'cutter',{x:360,y:360,rot:head(1,-0.35),scale:1.15,team:'blue',seed:51,wear:0.6,height:16,thrust:1.4});
+  const lb=drawShip(ctx,'longbore',{x:1745,y:410,rot:head(-1,0.42),scale:1.15,team:'red',seed:61,wear:0.7,height:16,charge:1});
+  const riv=drawShip(ctx,'riveter',{x:1195,y:322,rot:head(-0.9,0.9),scale:1.15,team:'red',seed:71,wear:0.65,height:16,thrust:0.6});
+  const bul=drawShip(ctx,'bulwark',{x:760,y:600,rot:head(1010-760,470-600),scale:1.15,team:'blue',seed:81,wear:0.55,height:16,thrust:1});
+  const ten=drawShip(ctx,'tender',{x:520,y:770,rot:head(760-520,600-770)+0.25,scale:1.15,team:'blue',seed:91,wear:0.6,height:16,thrust:0.5});
+  window.__P={bul,ten,riv,lb,cut};
+  // ---- effects layer ----
+  // riveter autocannon bursts at blue drone
+  for(const s of [-1,1]){ const m=riv.T([s*22,-44]); tracer(ctx,m,[1052,566+s*6],PAL.sodium,1.6); glow(ctx,m[0],m[1],16,PAL.sodium,0.8); sparks(ctx,m[0],m[1],8,14,s+40,Math.atan2(566-m[1],1052-m[0]),0.6);}
+  sparks(ctx,1050,566,18,22,9); glow(ctx,1050,566,20,PAL.weld,0.6);
+  // bastion heavy shell -> blue drone, explosion
+  const bm=[1500+Math.cos(head(1090-1500,560-190)-Math.PI/2)*95,190+Math.sin(head(1090-1500,560-190)-Math.PI/2)*95];
+  tracer(ctx,[bm[0]-20,bm[1]+18],[1096,600],PAL.sodium,3.2); explosion(ctx,1096,610,26,12);
+  // longbore charged slug towards bulwark (in flight)
+  const lm=lb.T([0,-70]); glow(ctx,lm[0],lm[1],40,PAL.weld,0.5);
+  tracer(ctx,lm,[lerp(lm[0],760,0.32),lerp(lm[1],600,0.32)],PAL.weld,2.6,1);
+  glow(ctx,lerp(lm[0],760,0.32),lerp(lm[1],600,0.32),22,PAL.weld,0.9);
+  // tender repair beam (weld-white arc + sparks at contact)
+  const tip=ten.T([-3.4,-56]); const hit=bul.T([-20,22]);
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineCap='round';
+  for(let k=0;k<3;k++){ const Rr=mulberry32(k+3); ctx.beginPath(); ctx.moveTo(...tip);
+    for(let s=1;s<=12;s++){ const t=s/12; ctx.lineTo(lerp(tip[0],hit[0],t)+(Rr()-0.5)*(s<12?9:0),lerp(tip[1],hit[1],t)+(Rr()-0.5)*(s<12?9:0)); }
+    ctx.strokeStyle=k?hexA(PAL.sodium,0.35):hexA(PAL.weld,0.9); ctx.lineWidth=k?3:1.4; ctx.filter=k?'blur(2px)':'none'; ctx.stroke(); }
+  ctx.restore(); sparks(ctx,hit[0],hit[1],22,20,17); glow(ctx,hit[0],hit[1],26,PAL.weld,0.7); glow(ctx,tip[0],tip[1],14,PAL.weld,0.6);
+  // drone return fire
+  tracer(ctx,[1042,560],[1238,488],PAL.sodium,1.2,0.8); tracer(ctx,[1090,600],[1290,470],PAL.sodium,1.2,0.7);
+  sparks(ctx,1240,488,10,14,31);
+  // ---- markers ----
+  const o=hiCanvas(document.getElementById('over'),W,H);
+  // player: selection ring + move order path + marker
+  selectionRing(o,760,600,76,PAL.blueLight);
+  pathLine(o,[[812,572],[945,507]]); moveMarker(o,1010,470,26,0.3);
+  // hover attack brackets on the red riveter
+  attackBrackets(o,1195,322,64,0.0);
+  // health bars
+  hpBar(o,760,498,90,0.71,PAL.blueLight,9,'',true);
+  hpBar(o,520,676,80,0.92,PAL.blueLight,8,'TENDER');
+  hpBar(o,360,272,74,0.58,PAL.blueLight,10,'CUTTER');
+  hpBar(o,1195,236,80,0.34,PAL.redLight,9,'RIVETER');
+  hpBar(o,1745,316,80,0.88,PAL.redLight,11,'LONGBORE');
+  hpBar(o,1500,62,130,0.62,PAL.redLight,0,'BASTION T2');
+  for(const [x,y] of bd) hpBar(o,x,y-26,30,0.5+((x*7)%5)/10,PAL.blueLight,0,'');
+  for(const [x,y] of rd) hpBar(o,x,y-26,30,0.3+((x*3)%6)/10,PAL.redLight,0,'');
+  // damage numbers
+  const dm=(x,y,t,c,s)=>{const e=document.createElement('div');e.className='dmg';e.style.left=x+'px';e.style.top=y+'px';e.style.color=c;e.style.fontSize=s+'px';e.textContent=t;document.body.appendChild(e);};
+  dm(1232,208,'-184',PAL.bone,22); dm(1100,540,'-312',PAL.bone,18); dm(690,640,'+96',PAL.weld,20);
+  // ---- HUD canvases ----
+  const pc=hiCanvas(document.getElementById('pc'),146,146);
+  pc.fillStyle='#101212'; pc.fillRect(0,0,146,146); drawDustPlane(pc,146,146,3,{streaks:4,specks:30});
+  const pg=pc.createRadialGradient(60,50,0,73,73,110); pg.addColorStop(0,'rgba(255,230,191,.10)'); pg.addColorStop(1,'rgba(0,0,0,.5)'); pc.fillStyle=pg; pc.fillRect(0,0,146,146);
+  drawShip(pc,'bulwark',{x:73,y:66,rot:0,scale:1.05,team:'blue',seed:81,wear:0.55,height:10,thrust:0.6});
+  const chip=(el,key,team,dead,t)=>{ const d=document.createElement('div'); d.className='pchip'+(dead?' dead':''); if(dead) d.dataset.t=t; const cv=document.createElement('canvas'); d.appendChild(cv); const bar=document.createElement('div'); bar.className='t'; bar.style.background=team==='blue'?PAL.blueLight:PAL.redLight; d.appendChild(bar); el.appendChild(d);
+    const c=hiCanvas(cv,32,32); drawShip(c,key,{x:16,y:16,rot:0,scale:24/SHIPS[key].len,team,seed:5,wear:0.5,height:3,thrust:0}); return d;};
+  const order=['bulwark','riveter','longbore','tender','cutter'];
+  order.forEach((k,i)=>chip(document.getElementById('sb'),k,'blue',k==='longbore','18'));
+  order.forEach((k,i)=>chip(document.getElementById('sr'),k,'red',k==='tender','07'));
+  // squad list
+  const tms=document.getElementById('tms');
+  [['cutter',0.58,10],['longbore',0,'—'],['tender',0.92,8],['riveter',0.81,9]].forEach(([k,f,l])=>{
+    const r=document.createElement('div'); r.className='tm';
+    const box=document.createElement('div'); r.appendChild(box);
+    r.insertAdjacentHTML('beforeend',`<div class="bars"><div class="n"><span>${SHIPS[k].name}</span><b>${f?'LV '+l:'RESPAWN 18'}</b></div><div class="bar"><i style="width:${f*100}%"></i></div></div>`);
+    tms.appendChild(r); const ch=chip(box,k,'blue',!f,''); ch.style.width='28px'; ch.style.height='28px';
+  });
+  // minimap
+  const m=hiCanvas(document.getElementById('mmc'),252,252);
+  m.fillStyle='#0f1211'; m.fillRect(0,0,252,252); drawDustPlane(m,252,252,9,{streaks:20,specks:80,scale:0.4});
+  m.fillStyle='rgba(8,9,9,.35)'; m.fillRect(0,0,252,252);
+  // wreck fields
+  const RR=mulberry32(4); for(let i=0;i<120;i++){const x=RR()*252,y=RR()*252; if(Math.abs((x+y)-252)<26||(x<40&&y>212)||(x>212&&y<40)) continue; m.fillStyle=`rgba(80,76,66,${0.25+RR()*0.4})`; m.fillRect(x,y,1.5+RR()*3,1.5+RR()*3);}
+  const lane=(pts)=>{m.beginPath();m.moveTo(...pts[0]);for(const p of pts.slice(1))m.lineTo(...p); m.lineWidth=9; m.strokeStyle='rgba(150,140,115,.16)'; m.stroke(); m.lineWidth=1.5; m.strokeStyle='rgba(216,210,194,.35)'; m.stroke();};
+  lane([[22,230],[22,22],[230,22]]); lane([[22,230],[230,230],[230,22]]); lane([[22,230],[230,22]]);
+  // shear (river)
+  m.save(); m.strokeStyle='rgba(176,96,46,.22)'; m.lineWidth=12; m.beginPath(); m.moveTo(0,0); m.lineTo(252,252); m.stroke(); m.restore();
+  // leviathan wreck
+  m.fillStyle='#5a5348'; m.save(); m.translate(160,160); m.rotate(-0.6); m.fillRect(-10,-4,20,8); m.restore();
+  m.fillStyle=PAL.hazard; m.fillRect(157,157,5,5);
+  const base=(x,y,c)=>{m.fillStyle=c; m.save(); m.translate(x,y); m.rotate(Math.PI/4); m.fillRect(-9,-9,18,18); m.restore(); m.fillStyle='#101112'; m.fillRect(x-3,y-3,6,6);};
+  base(22,230,PAL.bluePaint); base(230,22,PAL.redPaint);
+  const tw=(x,y,c,dead)=>{ m.fillStyle='#101112'; m.fillRect(x-4.5,y-4.5,9,9); m.fillStyle=dead?'#444':c; m.fillRect(x-3,y-3,6,6); };
+  [[22,160],[22,95],[60,230],[130,230],[62,190],[98,155]].forEach(([x,y])=>tw(x,y,PAL.blueLight));
+  [[95,22],[160,22],[230,92],[230,160],[190,62],[150,100]].forEach(([x,y],i)=>tw(x,y,PAL.redLight,i===0));
+  const pip=(x,y,c,me)=>{ m.fillStyle='#0a0b0b'; m.beginPath(); m.arc(x,y,me?5.5:4.5,0,7); m.fill(); m.fillStyle=c; m.beginPath(); m.arc(x,y,me?4:3.2,0,7); m.fill(); if(me){m.strokeStyle=PAL.bone;m.lineWidth=1.5;m.beginPath();m.arc(x,y,7.5,0,7);m.stroke();}};
+  pip(132,120,PAL.blueLight,true); pip(116,128,PAL.blueLight); pip(106,112,PAL.blueLight); pip(60,22,PAL.blueLight); pip(230,200,PAL.blueLight);
+  pip(150,102,PAL.redLight); pip(172,108,PAL.redLight); pip(22,70,PAL.redLight); pip(200,230,PAL.redLight);
+  // camera frame
+  m.strokeStyle=hexA(PAL.bone,0.8); m.lineWidth=1.5; m.strokeRect(104,92,62,40);
+  // ping
+  m.strokeStyle=PAL.hazard; m.lineWidth=2; m.beginPath(); m.arc(172,108,9,0,7); m.stroke();
+  window.__done=true;
+});
+</script></body></html>

@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="ui.css">
+<style>
+body{width:1920px;height:1080px;overflow:hidden;position:relative}
+#bg{position:absolute;left:0;top:0}
+header{position:absolute;left:0;right:0;top:0;height:96px;padding:22px 48px 0}
+header h1{margin:0;font-size:52px;line-height:1;color:var(--bone)}
+header h1 span{color:var(--hazard)}
+header .sub{margin-top:6px}
+header .sheet{position:absolute;right:48px;top:26px;text-align:right;font-size:15px;color:var(--bone-d)}
+header .sheet b{display:block;font-family:var(--stencil);font-size:34px;color:var(--bone);letter-spacing:.06em}
+.hzline{position:absolute;left:0;right:0;top:100px;height:8px}
+.col{position:absolute;top:700px;width:356px;height:356px;padding:16px 18px}
+.col h2{margin:0;font-size:40px;line-height:1}
+.col .role{margin:6px 0 10px;font-size:14px}
+.thumbs{display:flex;gap:8px;align-items:flex-end}
+.thumb{position:relative;width:132px;height:132px;background:#0d0f0f;box-shadow:inset 0 0 0 1px #2c2f30, inset 0 2px 6px rgba(0,0,0,.9)}
+.thumb .tag{position:absolute;left:4px;bottom:3px;font-size:10px;letter-spacing:.14em;color:var(--bone-d);font-family:var(--label);font-weight:600}
+.sil{width:64px;height:64px;background:#C9C2B0;position:relative;box-shadow:inset 0 0 0 1px #8a867a}
+.sil .tag{position:absolute;left:0;right:0;bottom:-16px;font-size:10px;letter-spacing:.14em;color:var(--bone-d);text-align:center;font-weight:600}
+.stats{padding-left:6px}
+.stat{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.stat span{width:58px;font-size:11px;letter-spacing:.12em;color:var(--bone-d);font-weight:600}
+.stat .bar{flex:1;height:10px}
+.stat .bar i{background:linear-gradient(180deg,#e6dfcd,#a9a291)}
+.blurb{margin-top:22px;font-size:15px;line-height:1.3;color:#bdb6a5;font-weight:500;letter-spacing:.02em}
+.idx{position:absolute;right:16px;top:14px;font-size:22px;color:#4a4c4b}
+.callout{position:absolute;font-size:12px;letter-spacing:.12em;color:var(--bone-d);font-weight:600;text-transform:uppercase}
+.callout::before{content:"";position:absolute;width:22px;height:1px;background:var(--bone-d);top:8px;left:-28px}
+.scale{position:absolute;left:48px;top:655px;font-size:12px;letter-spacing:.14em;color:var(--bone-d)}
+.scale i{display:block;height:6px;margin-top:4px;background:repeating-linear-gradient(90deg,var(--bone) 0 33px,#3a3c3c 33px 66px);width:132px}
+</style></head><body>
+<canvas id="bg"></canvas>
+<header>
+  <h1 class="stencil">Salvage Fleet <span>//</span> Roster</h1>
+  <div class="label sub">Kincore concept · Direction: Rugged Industrial "Scrapweld" · Top-down plan view · Key light 10:30</div>
+  <div class="sheet mono">CONCEPT SHEET<b>02 / 05</b></div>
+</header>
+<div class="hzline hazard worn"></div>
+<div class="scale label">10 M<i></i></div>
+<div id="cols"></div>
+<script src="lib.js"></script><script src="ships.js"></script><script>
+const KEYS=['bulwark','riveter','longbore','tender','cutter'];
+const STATS={bulwark:[10,5,3,3],riveter:[5,9,6,5],longbore:[3,8,3,10],tender:[6,2,5,4],cutter:[3,7,10,2]};
+const NUM={bulwark:'01',riveter:'02',longbore:'03',tender:'04',cutter:'05'};
+Promise.all([document.fonts.load("900 20px 'Big Shoulders Stencil'"),document.fonts.load("600 20px 'Barlow Condensed'"),document.fonts.load("20px 'Share Tech Mono'")]).then(()=>{
+  const W=1920,H=1080, ctx=hiCanvas(document.getElementById('bg'),W,H);
+  drawDustPlane(ctx,W,H,8,{streaks:90});
+  ctx.fillStyle='rgba(6,7,7,0.35)'; ctx.fillRect(0,0,W,H);
+  // spec-sheet grid
+  ctx.strokeStyle='rgba(216,210,194,0.045)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=33){ctx.beginPath();ctx.moveTo(x+.5,110);ctx.lineTo(x+.5,690);ctx.stroke();}
+  for(let y=110;y<690;y+=33){ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);ctx.stroke();}
+  // header plate darkening
+  const hg=ctx.createLinearGradient(0,0,0,110); hg.addColorStop(0,'rgba(10,11,11,.92)'); hg.addColorStop(1,'rgba(10,11,11,.75)'); ctx.fillStyle=hg; ctx.fillRect(0,0,W,100);
+  const cols=document.getElementById('cols');
+  KEYS.forEach((k,i)=>{
+    const cx=192+384*i, d=SHIPS[k];
+    // hero ship (blue), scaled so all ships share one world scale (3.3 px per unit = 33px per 10 m)
+    drawShip(ctx,k,{x:cx,y:400,scale:3.3,team:'blue',seed:i*7+3,wear:0.55,height:16});
+    // column plate
+    const el=document.createElement('div'); el.className='shadowwrap';
+    el.innerHTML=`<div class="col plate bolts" style="left:${cx-178}px">
+      <div class="idx stencil">${NUM[k]}</div>
+      <h2 class="stencil">${d.name}</h2>
+      <div class="role"><span class="dymo">${d.role}</span></div>
+      <div class="thumbs">
+        <div class="thumb"><canvas id="t${i}"></canvas><div class="tag">RED LIVERY</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px;flex:1">
+          <div class="stats">${['HULL','GUNS','SPEED','RANGE'].map((s,j)=>`<div class="stat"><span>${s}</span><div class="bar"><i style="width:${STATS[k][j]*10}%"></i></div></div>`).join('')}</div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><div class="sil"><canvas id="s${i}"></canvas><div class="tag">48 PX</div></div>
+          <div class="label" style="font-size:11px;line-height:1.35;color:#7d7a70">SILHOUETTE<br>TEST AT<br>GAMEPLAY ZOOM</div></div>
+        </div>
+      </div>
+      <div class="blurb">${d.blurb}</div></div>`;
+    cols.appendChild(el);
+  });
+  KEYS.forEach((k,i)=>{
+    const t=hiCanvas(document.getElementById('t'+i),132,132);
+    t.fillStyle='#121414'; t.fillRect(0,0,132,132);
+    drawDustPlane(t,132,132,41,{streaks:6,specks:30});
+    drawShip(t,k,{x:66,y:64,rot:0.5,scale:0.92,team:'red',seed:i*5+11,wear:0.75,height:12,thrust:0.8});
+    // silhouette
+    const s=hiCanvas(document.getElementById('s'+i),64,64);
+    const sc=48/SHIPS[k].len;
+    const off=document.createElement('canvas'); const ox=hiCanvas(off,64,64);
+    new Painter(ox,{x:32,y:32,scale:sc,team:'blue',seed:1}); SHIPS[k].draw(new Painter(ox,{x:32,y:30,scale:sc,team:'blue',seed:1}),{thrust:0});
+    s.filter='brightness(0)'; s.globalAlpha=0.88; s.drawImage(off,0,0,64,64);
+  });
+  // leader callouts on hero ships (small details)
+  const C=[[192-120,215,'HAZARD RAM PLOW'],[192+105,330,'SALVAGED TANK'],[576-130,250,'BELT-FED CANNONS'],[960+70,175,'COIL MASS DRIVER'],[1344+78,250,'HYDRAULIC CRANE'],[1728+42,215,'PLASMA TORCH']];
+  for(const [x,y,t] of C){const d=document.createElement('div');d.className='callout';d.style.left=x+'px';d.style.top=y+'px';d.textContent=t;document.body.appendChild(d);}
+  window.__done=true;
+});
+</script></body></html>
