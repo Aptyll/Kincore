@@ -7,6 +7,33 @@
 
 References: **Rust** (salvage, scrap, building up from nothing), **Robocraft** (ships assembled from slots), **World of Warships** (heavy, inertial ship handling and naval gunnery feel).
 
+## Jam scope (read this first)
+
+✅ Decided (Noah, 2026-11-28): Kincore starts as a **game jam / showcase build**, made in **days**, for Noah and friends. **The core feeling is outplaying the enemy in team fights.** **Pure assembly is the point**, not a constraint to work around.
+
+So this doc has two layers:
+
+| Layer | What | Status |
+|---|---|---|
+| **Jam build** | The playable thing we make in the next few days | Building now |
+| **Long-term vision** | Everything else: roguelite meta, hub, story, crew, heat tiers, full 5v5 map, item shop | Kept for later. Nothing here blocks the jam |
+
+### Jam build 🟡 (exact scope pending Noah's answer)
+
+Working assumption until Noah confirms: **one lane, 3v3.**
+
+| In | Out (vision only) |
+|---|---|
+| Mid lane of the existing map, 1 bastion per side + the Heart | Side lanes, jungle, river objectives |
+| 3v3: player + 2 AI allies vs 3 AI enemies | 5v5, roles, team brain |
+| 3 hulls with fixed loadouts: Lancer, Bulwark, Razor (or Warden) | Slot customisation, Power budget |
+| Right-click move/attack, Q W E abilities, inertia | R core modules, ranking |
+| Drone waves | Item shop, Credits economy (maybe a simple level-up) |
+| Simple fight-focused bots (engage, focus, retreat) | Fair-AI fundamentals beyond reaction delay |
+| Win by destroying the Heart. Target match length 8 to 10 min | Meta, hub, story, crew, heat, music |
+
+Why this cut: team fights need at least 3 per side to have focus fire, peel and flanks, and one lane keeps every fight in view.
+
 ## How to read this
 
 | Mark | Meaning |
@@ -74,7 +101,7 @@ These are where decisions pull against each other. Each has a proposed way throu
 | T1 | **Orchestral audio vs. asm / no CRT** | Orchestral music is big (about 10 MB per 3 min as raw PCM, stereo 44.1 kHz) and wants compression. Writing an Ogg/MP3 decoder in assembly is weeks of work. | Use what Windows ships: **XAudio2** decodes **xWMA** and **ADPCM** natively, and Media Foundation decodes AAC/MP3. No decoder in our code, no CRT. Music as xWMA, SFX as ADPCM/PCM. Needs a spike to confirm encoder tooling. Separately, *composing* orchestral music is a content cost (commission, license, or sample libraries). See [Tech](gdd/08-tech.md#audio). |
 | T2 | **Fair, human-like, fully autonomous AI (9 bots) in assembly** | This is the single largest system in the game and the one most likely to slip. MOBA bots that feel human and play fair without cheats are hard in any language. | Make it data-driven (utility AI, weights in baked tables), add a **headless simulation mode** to run thousands of bot-vs-bot matches fast, and analyse logs with tools in Python/JS. Start with one duelist bot in the 1v1 prototype. See [AI](gdd/04-ai.md). |
 | T3 | **No commands to allies vs. MOBA teamwork** | In a MOBA, losing because a teammate did something dumb feels terrible, and you can't call plays. | Allies read the player's intent instead (they follow your engages, cover your lane when you roam, group when you group). Ally quality is a progression axis via crew. If playtests still show frustration, a minimal ping wheel would help, but that changes a decision, so it's Noah's call. |
-| T4 | **Roguelite runs vs. 15 to 20 min matches** | A run of 4 matches is about 75 min. Losing 60 minutes of loot to one bad match feels punishing. | Mid-run **relay banking**, one **second chance** per run, and even lost runs bank a share. See [Meta](gdd/05-meta.md#runs). Alternative if runs still feel too long: 3-match runs. |
+| T4 | **Roguelite runs vs. 15 to 20 min matches** | A run of 3 matches + the commander (decided) is about 75 min. Losing 60 minutes of loot to one bad match feels punishing. | Mid-run **relay banking**, one **second chance** per run, and even lost runs bank a share. See [Meta](gdd/05-meta.md#runs). |
 | T5 | **Meta power vs. fair AI** | If the player gets permanently stronger, fair AI becomes a pushover. | Power is capped (about +15% total) and **heat tiers** add enemy skill and modifiers, so challenge rises with power. Enemy AI never gets stat cheats except as explicit, visible heat modifiers. |
 | T6 | **Inertia handling vs. MOBA responsiveness** | Warships-style turning feels great but can make dodging skillshots and chasing feel sluggish. | Weapons are turret-mounted (fire in any direction, no need to face). Skillshots are tuned to ship speeds. Lighter hulls turn much faster. Turn rate is a stat items and modules can raise. |
 | T7 | **Single HP bar vs. Warships-style damage** | Warships has armour zones and module damage. Kincore deliberately doesn't. | Keep one HP bar (decided). Depth comes from an Armour stat, angle-free. Optional later: a cosmetic damage state on the mesh (smoke, missing plates) with no gameplay effect. |
@@ -84,10 +111,12 @@ These are where decisions pull against each other. Each has a proposed way throu
 
 ## Roadmap 🟡
 
+The jam build is M1 plus a slice of M2 and M3 (one lane, 3v3). M4 onward is long-term vision.
+
 | Milestone | Goal | Done when |
 |---|---|---|
 | M0 Engine ✅ (done) | Renderer matches the concept art | Lancer flies with inertia in the mid-lane scene at 1080p/60 |
-| **M1 1v1 combat prototype** (next) | Is fighting in Kincore fun? | [Acceptance criteria](gdd/09-prototype-1v1.md) |
+| **M1 1v1 combat prototype** (next, first step of the jam build) | Is fighting in Kincore fun? | [Acceptance criteria](gdd/09-prototype-1v1.md) |
 | M2 Lane | One full lane: drone waves, 2 bastions per side, Heart, 1v1 | A complete 1v1 one-lane match can be won or lost |
 | M3 Full map 3v3 | 3 lanes, jungle, levels, shop | Bot team plays a full match without getting stuck |
 | M4 5v5 match | Full 5v5, 5 hulls, ~16 modules, ~18 items, HUD | A 15 to 20 min match is playable start to end |
@@ -99,7 +128,7 @@ These are where decisions pull against each other. Each has a proposed way throu
 
 Not blocking. Answer when convenient; each has a default in the doc.
 
-1. Run length: 4 matches per run (default) or 3?
+1. ~~Run length~~ Decided: 3 matches + the commander match (about 75 min).
 2. Should a lost match mid-run end the run immediately, or use the one second chance (default)?
 3. Fog of war: yes (default, and the AI respects it), or full vision for simplicity?
 4. Music: commission, license, or sample-library orchestral? Affects budget, not code.

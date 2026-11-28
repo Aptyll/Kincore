@@ -38,10 +38,9 @@ A run is a trip into one **sector**, held by an enemy commander. The sector is a
 | **Event** | Short text scene with a choice: a distress call, a defector, a derelict to search. Story and risk. |
 | **Commander** | The final match against the sector's commander and their tuned fleet. |
 
-- **Shape:** 3 combat nodes + the commander, with 2 or 3 non-combat nodes between. About **70 to 80 minutes**.
+- **Shape** ✅ (Noah, 2026-11-28): 3 combat nodes + the commander, with 2 or 3 non-combat nodes between. About **70 to 80 minutes**.
 - **Losing a match** (⚠️ T4): the first loss in a run uses your **second chance**: the run continues but you drop half your *unbanked* loot. A second loss ends the run and **all unbanked loot is lost** ✅. Banked loot is always safe.
 - **Always kept**, win or lose: mastery XP and crew XP (these are experience, not loot).
-- If 75-minute runs feel too long in playtests, the fallback is 2 combat nodes + commander (about 55 min).
 
 ### Run augments (temporary power) 🟡
 
