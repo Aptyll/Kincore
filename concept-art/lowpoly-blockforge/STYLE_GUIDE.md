@@ -48,5 +48,5 @@ Orthographic, fixed, never rotates. Pitch 55 degrees, yaw 0. Blue base bottom-le
 - Opaque panels, 2 px border, 45 degree cuts on two opposite corners, hard 4 px ink drop shadow. No rounded corners, no gradients.
 - Alpha only in three steps: 25%, 50%, 100%.
 - Labels: Inter Display, uppercase, tracked. Numbers: JetBrains Mono.
-- Bars: HP = team colour, Energy = neutral light, XP = violet, Scrap = amber. HP ticks every 100.
+- Bars: HP = team colour, Energy = neutral light, XP = violet, Credits (in-match currency) = amber. HP ticks every 100. Meta currencies: Scrap = amber, Research = violet (see `docs/gdd/05-meta.md`).
 - Commands: right-click ground = white octagon with 4 converging chevrons plus a dotted path; hovering an enemy = red corner brackets and the attack cursor.
