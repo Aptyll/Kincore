@@ -20,6 +20,7 @@
 //  28  u32 instTableOffset   -> instCount x Instance (48 bytes, see INSTANCE below)
 //  32  u32 vertOffset        -> vertCount x Vertex (32 bytes)
 //  36  u32 selRingInstance
+//  40  u32 enemy, boltFirst, boltCount, sparkFirst, sparkCount, debrisFirst, debrisCount, beam, enemyRing
 //
 // Vertex (32 bytes): f32 px,py,pz, f32 nx,ny,nz, u32 material, u32 faceId
 // Instance (48 bytes): u32 mesh, u32 team, u32 flags, f32 x,y,z, f32 yaw,
@@ -105,17 +106,10 @@ add(S3.crawler(), 'neutral', -21.5, 0.6, -8.4, K.yawTo(1, 0.4), { scale: 1.35, b
 add(S3.crawler(), 'neutral', -18.6, 0.6, -10.2, K.yawTo(0.6, 1), { scale: 1.35, bobAmp: 0.05 });
 add(S3.crawler(), 'neutral', -22.4, 0.6, -11.8, K.yawTo(1, 1), { scale: 1.35, bobAmp: 0.05 });
 
+// ---- 1v1 combat prototype: the player's Lancer against one AI Razor.
 const HOVER = 1.5, BOB = 0.12;
-const player = add(S3.lancer(), 'blue', -8, HOVER, 4, toward([-8, 4], [6.5, -6]), { bobAmp: BOB });
-add(S3.bulwark(), 'blue', 2.6, HOVER, -1.2, toward([2.6, -1.2], [6.5, -6]), { bobAmp: BOB });
-add(S3.warden(), 'blue', -2.2, HOVER + 0.3, 4.2, toward([-2.2, 4.2], [2.6, -1.2]), { bobAmp: BOB });
-add(S3.razor(), 'red', -15.5, HOVER + 0.2, -3.2, toward([-15.5, -3.2], [-8, 4]), { bobAmp: BOB });
-add(S3.mauler(), 'red', 7.4, HOVER, -6.6, toward([7.4, -6.6], [2.6, -1.2]), { bobAmp: BOB });
-add(S3.bulwark(), 'red', 17.5, HOVER, -5.0, toward([17.5, -5.0], [8, 0]), { bobAmp: BOB });
-const dB = [[7.2, -1.0, 0], [5.6, 1.4, 1], [0.4, -6.4, 0], [3.0, -7.0, 1], [9.4, -3.2, 0]];
-const dR = [[11.6, -7.6, 0], [10.0, -10.4, 1], [13.4, -5.6, 1], [15.0, -8.4, 0]];
-for (const [x, z, r] of dB) add(S3.drone(r), 'blue', x, 1.0, z, toward([x, z], [11, -8]), { bobAmp: 0.08 });
-for (const [x, z, r] of dR) add(S3.drone(r), 'red', x, 1.0, z, toward([x, z], [6, -3]), { bobAmp: 0.08 });
+const player = add(S3.lancer(), 'blue', -8, HOVER, 4, toward([-8, 4], [6, -6]), { bobAmp: BOB });
+const enemy = add(S3.razor(), 'red', 6, HOVER + 0.2, -6, toward([6, -6], [-8, 4]), { bobAmp: BOB });
 
 // ---- UI-in-world meshes (flat ground decals, emissive white, ink outlined)
 // Move marker: octagon ring + 4 chevrons converging on the click point.
@@ -162,11 +156,49 @@ function selRingMesh() {
   return m;
 }
 const selRing = add(selRingMesh(), 'neutral', insts[player].x, 0, insts[player].z, 0, { noRim: true, noOutline: true, noShadow: true });
+// Attack-target ring: the same 24-gon in red, shown under whatever you attack.
+function targetRingMesh() {
+  const m = ringMesh(3.0, 0.26, 24, 0, 0.02, 'ink');
+  ringMesh(3.0, 0.1, 24, 0, 0.04, 'redGlow', m);
+  return m;
+}
+const enemyRing = add(targetRingMesh(), 'red', 0, 0, 0, 0, { noRim: true, noOutline: true, noShadow: true, hidden: true });
+
+// ---- effect pools (hidden until the game spawns them; team set at spawn)
+const FX = { noRim: true, noShadow: true, hidden: true };
+function boltMesh() {
+  const m = K.mesh();
+  K.barrel(m, 0, 0, 0.8, -0.8, 0.16, 'glow', 6, 0.05);
+  K.barrel(m, 0, 0, 0.5, -0.9, 0.07, 'glowHot', 6, 0.02);
+  return m;
+}
+function sparkMesh() {
+  const m = K.mesh();
+  K.loft(m, K.ngon(0, 0, 0.55, 8), 0, K.ngon(0, 0, 0.001, 8), 0.7, 'glow');
+  K.loft(m, K.ngon(0, 0, 0.55, 8), 0, K.ngon(0, 0, 0.001, 8), -0.7, 'glow');
+  K.loft(m, K.ngon(0, 0, 0.3, 8, 0), 0.05, K.ngon(0, 0, 0.001, 8, 0), 0.9, 'glowHot');
+  return m;
+}
+function debrisMesh(mat) { const m = K.mesh(); K.cbox(m, -0.22, -0.22, -0.22, 0.22, 0.22, 0.22, 0.06, mat); return m; }
+function beamMesh(len) {
+  const m = K.mesh();
+  K.box(m, -0.22, -0.14, -len, 0.22, 0.14, 0, 'glow');
+  K.box(m, -0.08, 0.14, -len, 0.08, 0.2, 0, 'glowHot');
+  return m;
+}
+const BOLTS = 48, SPARKS = 16, DEBRIS = 24;
+const boltFirst = insts.length;
+for (let i = 0; i < BOLTS; i++) add(boltMesh(), 'blue', 0, 0, 0, 0, FX);
+const sparkFirst = insts.length;
+for (let i = 0; i < SPARKS; i++) add(sparkMesh(), 'blue', 0, 0, 0, 0, FX);
+const debrisFirst = insts.length;
+for (let i = 0; i < DEBRIS; i++) add(debrisMesh(i % 3 ? 'hull' : 'paint'), 'blue', 0, 0, 0, 0, { hidden: true, noShadow: true });
+const beam = add(beamMesh(26), 'blue', 0, 0, 0, 0, FX);
 
 // ------------------------------------------------------------ write
 let vertCount = 0;
 const table = meshes.map((m) => { const e = [vertCount, m.verts.length]; vertCount += m.verts.length; return e; });
-const HDR = 40;
+const HDR = 80;
 const meshOff = HDR, instOff = meshOff + meshes.length * 8, vertOff = instOff + insts.length * 48;
 const buf = Buffer.alloc(vertOff + vertCount * 32);
 buf.write('KMSH', 0, 'ascii');
@@ -179,6 +211,7 @@ buf.writeUInt32LE(meshOff, 24);
 buf.writeUInt32LE(instOff, 28);
 buf.writeUInt32LE(vertOff, 32);
 buf.writeUInt32LE(selRing, 36);
+[enemy, boltFirst, BOLTS, sparkFirst, SPARKS, debrisFirst, DEBRIS, beam, enemyRing].forEach((v, i) => buf.writeUInt32LE(v, 40 + i * 4));
 table.forEach(([a, b], i) => { buf.writeUInt32LE(a, meshOff + i * 8); buf.writeUInt32LE(b, meshOff + i * 8 + 4); });
 insts.forEach((o, i) => {
   const p = instOff + i * 48;

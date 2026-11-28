@@ -69,3 +69,18 @@ KM_MESHOFF  equ 24
 KM_INSTOFF  equ 28
 KM_VERTOFF  equ 32
 KM_SELRING  equ 36
+KM_ENEMY       equ 40
+KM_BOLTFIRST   equ 44
+KM_BOLTCOUNT   equ 48
+KM_SPARKFIRST  equ 52
+KM_SPARKCOUNT  equ 56
+KM_DEBRISFIRST equ 60
+KM_DEBRISCOUNT equ 64
+KM_BEAM        equ 68
+KM_ENEMYRING   equ 72
+
+; load a float literal into an xmm register (clobbers eax)
+%macro LDF 2
+    mov eax, __float32__(%2)
+    movd %1, eax
+%endmacro

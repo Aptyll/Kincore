@@ -9,3 +9,8 @@ WriteFile
 CloseHandle
 lstrlenA
 Sleep
+ReadFile
+GetProcAddress
+GetCommandLineA
+CreateDirectoryA
+GetLocalTime
