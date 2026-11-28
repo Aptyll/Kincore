@@ -59,11 +59,12 @@ The renderer sits behind `gfx_init` / `gfx_render` and reads the instance table
 and camera. Moving to OpenGL or a software renderer means replacing `gfx.asm`
 and the shader file only.
 
-## Assumptions (pending Noah's answers)
+## Decisions
 
 - Graphics API: Direct3D 11.
-- "Assembly only" means all engine and game code is x64 NASM; shaders are HLSL
-  (GPUs can't run x86) and offline tools can be any language.
+- Game and engine code is x64 NASM assembly; shaders are HLSL (GPUs can't run
+  x86) and tools / asset pipeline can be any language.
+- Display baseline: 1080p at 60 fps.
 
 ## Not done yet
 
