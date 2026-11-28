@@ -1,27 +1,36 @@
 ; KINCORE entry point: window, input, main loop. No C runtime.
+;
+; Display baseline: the game renders at RENDER_W x RENDER_H (1080p) and is
+; paced to TARGET_FPS (60). The window is borderless and covers the desktop;
+; DXGI scales the 1080p back buffer to fit. Both numbers live here so higher
+; resolutions / refresh rates can be unlocked later without touching the rest.
 %include "macros.inc"
 
 extern GetModuleHandleA, RegisterClassExA, CreateWindowExA, PeekMessageA
 extern TranslateMessage, DispatchMessageA, DefWindowProcA, PostQuitMessage
-extern ExitProcess, LoadCursorA, AdjustWindowRect, DestroyWindow
+extern ExitProcess, LoadCursorA, DestroyWindow, GetSystemMetrics, Sleep
 extern QueryPerformanceCounter, QueryPerformanceFrequency, SetProcessDPIAware
-extern gfx_init, gfx_render, game_init, game_update
+extern timeBeginPeriod
+extern gfx_init, gfx_render, game_init, game_update, log_line
 
 global start, wndproc
 global g_hwnd, g_width, g_height
 global g_mouse_x, g_mouse_y, g_rclick, g_click_x, g_click_y, g_camlock_toggle
 
-WIN_W  equ 1600
-WIN_H  equ 900
-WSTYLE equ 0x10CA0000          ; WS_VISIBLE | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
-CW_USEDEFAULT equ 0x80000000
+RENDER_W   equ 1920
+RENDER_H   equ 1080
+TARGET_FPS equ 60
+WSTYLE     equ 0x90000000          ; WS_POPUP | WS_VISIBLE (borderless)
 
 section .data
-g_width   dd WIN_W
-g_height  dd WIN_H
+g_width   dd RENDER_W               ; render resolution (what gfx/game see)
+g_height  dd RENDER_H
+win_w     dd RENDER_W               ; actual window size (for mouse scaling)
+win_h     dd RENDER_H
 cls_name  db "KincoreWnd", 0
-title     db "KINCORE  |  Right-click: move   Arrows: pan   Space: center   Y: lock camera   Esc: quit", 0
+title     db "KINCORE", 0
 max_dt    dd 0.05
+fps_text  db "fps ", 0
 
 section .bss
 g_hwnd     resq 1
@@ -35,14 +44,19 @@ g_camlock_toggle resd 1
 qpf        resq 1
 qpc_prev   resq 1
 qpc_now    resq 1
+frame_ticks resq 1
+fps_t0     resq 1
+fps_frames resq 1
 msg        resb 48
 wc         resb 80
-rect       resd 4
+numbuf     resb 32
 
 section .text
 start:
     PROLOGUE
     call SetProcessDPIAware
+    mov ecx, 1
+    call timeBeginPeriod                ; 1 ms Sleep granularity for the frame limiter
     xor ecx, ecx
     call GetModuleHandleA
     mov [g_hinst], rax
@@ -63,26 +77,23 @@ start:
     mov rcx, rbx
     call RegisterClassExA
 
-    mov dword [rect], 0
-    mov dword [rect+4], 0
-    mov dword [rect+8], WIN_W
-    mov dword [rect+12], WIN_H
-    lea rcx, [rect]
-    mov edx, WSTYLE
-    xor r8d, r8d
-    call AdjustWindowRect
+    ; borderless window over the whole primary display
+    xor ecx, ecx                        ; SM_CXSCREEN
+    call GetSystemMetrics
+    mov [win_w], eax
+    mov ecx, 1                          ; SM_CYSCREEN
+    call GetSystemMetrics
+    mov [win_h], eax
 
     xor ecx, ecx
     lea rdx, [cls_name]
     lea r8, [title]
     mov r9d, WSTYLE
-    mov dword [rsp+32], CW_USEDEFAULT
-    mov dword [rsp+40], CW_USEDEFAULT
-    mov eax, [rect+8]
-    sub eax, [rect]
+    mov qword [rsp+32], 0
+    mov qword [rsp+40], 0
+    mov eax, [win_w]
     mov [rsp+48], rax
-    mov eax, [rect+12]
-    sub eax, [rect+4]
+    mov eax, [win_h]
     mov [rsp+56], rax
     mov qword [rsp+64], 0
     mov qword [rsp+72], 0
@@ -100,8 +111,15 @@ start:
 
     lea rcx, [qpf]
     call QueryPerformanceFrequency
+    mov rax, [qpf]
+    xor edx, edx
+    mov ecx, TARGET_FPS
+    div rcx
+    mov [frame_ticks], rax
     lea rcx, [qpc_prev]
     call QueryPerformanceCounter
+    mov rax, [qpc_prev]
+    mov [fps_t0], rax
 
 .frame:
 .pump:
@@ -135,11 +153,86 @@ start:
     minss xmm0, [max_dt]
     call game_update
     call gfx_render
+
+    ; ---- frame limiter: hold each frame to 1/TARGET_FPS
+.wait:
+    lea rcx, [qpc_now]
+    call QueryPerformanceCounter
+    mov rax, [qpc_prev]
+    add rax, [frame_ticks]
+    sub rax, [qpc_now]                  ; ticks left in this frame
+    jle .waited
+    imul rax, rax, 1000
+    xor edx, edx
+    div qword [qpf]                     ; ms left
+    cmp eax, 2
+    jb .wait                            ; last ~2 ms: spin for precision
+    lea ecx, [eax-1]
+    call Sleep
+    jmp .wait
+.waited:
+
+    ; ---- every 5 s, log the measured frame rate
+    inc qword [fps_frames]
+    mov rax, [qpc_now]
+    sub rax, [fps_t0]
+    mov rcx, [qpf]
+    imul rcx, rcx, 5
+    cmp rax, rcx
+    jb .frame
+    mov rbx, rax                        ; elapsed ticks
+    mov rax, [fps_frames]
+    imul rax, [qpf]
+    xor edx, edx
+    div rbx                             ; frames per second
+    lea rcx, [numbuf]
+    call fmt_fps
+    lea rcx, [numbuf]
+    call log_line
+    mov rax, [qpc_now]
+    mov [fps_t0], rax
+    mov qword [fps_frames], 0
     jmp .frame
 
 .quit:
     xor ecx, ecx
     call ExitProcess
+
+; fmt_fps(rcx = buffer, rax = value): writes "fps <value>"
+fmt_fps:
+    mov dword [rcx], 'fps '
+    lea r8, [rcx+4]
+    lea r9, [rcx+31]
+    mov byte [r9], 0
+    mov r10d, 10
+.digit:
+    xor edx, edx
+    div r10
+    add dl, '0'
+    dec r9
+    mov [r9], dl
+    test rax, rax
+    jnz .digit
+.copy:
+    mov dl, [r9]
+    mov [r8], dl
+    inc r8
+    inc r9
+    test dl, dl
+    jnz .copy
+    ret
+
+; eax = eax * render / window (mouse position in render pixels)
+scale_x:
+    imul eax, RENDER_W
+    cdq
+    idiv dword [win_w]
+    ret
+scale_y:
+    imul eax, RENDER_H
+    cdq
+    idiv dword [win_h]
+    ret
 
 ; LRESULT wndproc(hwnd, msg, wparam, lparam)
 wndproc:
@@ -162,22 +255,12 @@ wndproc:
     ret
 
 .move:
-    movsx eax, r9w
-    mov [g_mouse_x], eax
-    mov rax, r9
-    shr rax, 16
-    movsx eax, ax
-    mov [g_mouse_y], eax
+    call .store_mouse
     test r8d, 2                         ; MK_RBUTTON held: keep steering
     jz .ret0
     jmp .click
 .rdown:
-    movsx eax, r9w
-    mov [g_mouse_x], eax
-    mov rax, r9
-    shr rax, 16
-    movsx eax, ax
-    mov [g_mouse_y], eax
+    call .store_mouse
 .click:
     mov eax, [g_mouse_x]
     mov [g_click_x], eax
@@ -186,6 +269,17 @@ wndproc:
     mov dword [g_rclick], 1
 .ret0:
     xor eax, eax
+    ret
+
+.store_mouse:
+    movsx eax, r9w
+    call scale_x
+    mov [g_mouse_x], eax
+    mov rax, r9
+    shr rax, 16
+    movsx eax, ax
+    call scale_y
+    mov [g_mouse_y], eax
     ret
 
 .key:

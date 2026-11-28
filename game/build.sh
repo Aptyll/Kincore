@@ -14,5 +14,5 @@ for s in main gfx game data; do
 done
 lld-link /nologo /subsystem:windows /entry:start /nodefaultlib /out:build/kincore.exe \
   build/main.obj build/gfx.obj build/game.obj build/data.obj \
-  build/kernel32.lib build/user32.lib build/d3d11.lib build/d3dcompiler_47.lib
+  build/kernel32.lib build/user32.lib build/winmm.lib build/d3d11.lib build/d3dcompiler_47.lib
 echo "built build/kincore.exe"

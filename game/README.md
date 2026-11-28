@@ -18,6 +18,8 @@ rendering if there is no GPU).
 | Y | Toggle camera lock |
 | Esc | Quit |
 
+Display baseline: renders at 1920x1080, paced to 60 fps (`RENDER_W`, `RENDER_H`, `TARGET_FPS` in `src/main.asm`), in a borderless window that covers the desktop. The measured frame rate is written to `kincore_log.txt` every 5 seconds.
+
 Movement uses inertia: the hull turns at a limited rate and momentum carries
 it, so ships drift and arc rather than snapping (World of Warships feel).
 Tuning lives at the top of `src/game.asm` (`f_max_speed`, `f_turn_rate`,

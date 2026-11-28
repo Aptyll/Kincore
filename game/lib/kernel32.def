@@ -8,3 +8,4 @@ CreateFileA
 WriteFile
 CloseHandle
 lstrlenA
+Sleep

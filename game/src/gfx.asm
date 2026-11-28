@@ -894,7 +894,7 @@ gfx_render:
     VCALL CTX_PSSetShaderResources
 
     mov rcx, [pSwap]
-    mov edx, 1                          ; vsync
+    xor edx, edx                        ; no vsync: main.asm paces frames to TARGET_FPS
     xor r8d, r8d
     VCALL SC_Present
     EPILOGUE

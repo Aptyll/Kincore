@@ -8,7 +8,7 @@ DispatchMessageA
 DefWindowProcA
 PostQuitMessage
 LoadCursorA
-AdjustWindowRect
+GetSystemMetrics
 DestroyWindow
 SetProcessDPIAware
 GetAsyncKeyState
