@@ -1,0 +1,8 @@
+# Kincore test script: "<frame> <console command>" per line, frames start at 0.
+# Run:  kincore.exe --fixed --script smoke.txt --frames 200
+2 god
+5 rclick 1300 420
+40 key q
+60 screenshot smoke-attack.png
+150 key w
+180 screenshot smoke-blink.png

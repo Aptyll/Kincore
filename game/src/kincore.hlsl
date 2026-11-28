@@ -304,8 +304,31 @@ float4 ps_comp(float4 pos : SV_Position) : SV_Target
 Texture2D<float4> tComp : register(t0);
 float4 ps_down(float4 pos : SV_Position) : SV_Target
 {
-    int2 p = int2(pos.xy) * 2;
+    int2 p = int2(pos.xy) * (int)ssf;
+    if (ssf < 1.5) return float4(tComp.Load(int3(p, 0)).rgb, 1);
     float3 c = tComp.Load(int3(p, 0)).rgb + tComp.Load(int3(p + int2(1, 0), 0)).rgb
              + tComp.Load(int3(p + int2(0, 1), 0)).rgb + tComp.Load(int3(p + int2(1, 1), 0)).rgb;
     return float4(c * 0.25, 1);
+}
+
+// ------------------------------------------------------------------ HUD
+// Screen-space quads in output pixels. Flat rectangles sample the atlas's
+// solid white cell; text samples glyph coverage. Alpha steps are chosen by
+// the HUD code (style guide: 25 / 50 / 100%).
+struct UIIn  { float2 p : POSITION; float2 uv : TEXCOORD; float4 c : COLOR; };
+struct UIOut { float4 pos : SV_Position; float2 uv : TEXCOORD; float4 c : COLOR; };
+UIOut vs_ui(UIIn i)
+{
+    UIOut o;
+    o.pos = float4(i.p.x / outSize.x * 2 - 1, 1 - i.p.y / outSize.y * 2, 0, 1);
+    o.uv = i.uv;
+    o.c = i.c;
+    return o;
+}
+Texture2D<float> tFont : register(t0);
+SamplerState sLinear : register(s0);
+float4 ps_ui(UIOut i) : SV_Target
+{
+    float a = tFont.Sample(sLinear, i.uv);
+    return float4(i.c.rgb, i.c.a * a);
 }

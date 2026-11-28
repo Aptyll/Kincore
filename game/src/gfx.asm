@@ -6,11 +6,14 @@
 %include "macros.inc"
 
 extern D3D11CreateDeviceAndSwapChain, D3DCompile
+extern GetModuleHandleA, GetProcAddress
 extern MessageBoxA, ExitProcess, CreateFileA, WriteFile, CloseHandle, lstrlenA
 extern asset_blob, hlsl_src, hlsl_len
 extern g_inst, g_ninst, g_cam, g_time, g_so
+extern ui_verts, ui_count, font_blob, g_perf, con_print
 
-global gfx_init, gfx_render, fatal_hr, log_line
+global gfx_init, gfx_render, gfx_present, fatal_hr, log_line, g_ss, g_adapter
+global pDev, pCtx, pBBTex
 
 SSF equ 2                               ; supersample factor (hard-wired in the passes below)
 
@@ -23,11 +26,15 @@ DEV_CreateDepthStencilView  equ 10
 DEV_CreateInputLayout       equ 11
 DEV_CreateVertexShader      equ 12
 DEV_CreatePixelShader       equ 15
+DEV_CreateBlendState        equ 20
 DEV_CreateRasterizerState   equ 22
+DEV_CreateSamplerState      equ 23
+DEV_CreateQuery             equ 24
 ; ID3D11DeviceContext vtable
 CTX_VSSetConstantBuffers    equ 7
 CTX_PSSetShaderResources    equ 8
 CTX_PSSetShader             equ 9
+CTX_PSSetSamplers           equ 10
 CTX_VSSetShader             equ 11
 CTX_Draw                    equ 13
 CTX_Map                     equ 14
@@ -37,6 +44,10 @@ CTX_IASetInputLayout        equ 17
 CTX_IASetVertexBuffers      equ 18
 CTX_IASetPrimitiveTopology  equ 24
 CTX_OMSetRenderTargets      equ 33
+CTX_OMSetBlendState         equ 35
+CTX_Begin                   equ 27
+CTX_End                     equ 28
+CTX_GetData                 equ 29
 CTX_RSSetState              equ 43
 CTX_RSSetViewports          equ 44
 CTX_ClearRenderTargetView   equ 50
@@ -52,9 +63,14 @@ FMT_RGBA32F equ 2
 FMT_RGBA8   equ 28
 FMT_D32F    equ 40
 FMT_R8      equ 61
+UI_VSIZE    equ 20
+UI_MAXV     equ 24000
 
 section .data
 align 16
+IID_IDXGIDevice dd 0x54ec77fa
+                dw 0x1377, 0x44e6
+                db 0x8c, 0x32, 0x88, 0xfd, 0x5f, 0x44, 0xc8, 0x4c
 IID_ID3D11Texture2D dd 0x6f15aaf2
                     dw 0xd208, 0x4e89
                     db 0x9a, 0xb4, 0x48, 0x95, 0x35, 0xd3, 0x4f, 0x9c
@@ -62,15 +78,23 @@ clear_zero  dd 0.0, 0.0, 0.0, 0.0
 f_one       dd 1.0
 f_two       dd 2.0
 f_design_w  dd 1920.0
+f_thousand  dd 1000.0
+s_ntdll     db "ntdll.dll", 0
+s_winever   db "wine_get_version", 0
+s_viawine   db "  (WINE ", 0
 f_sinp      dd 0.81915204
 f_cosp      dd 0.57357644
 vb_stride   dd 32
 vb_offset   dd 0
+g_ss        dd 2                    ; supersample factor: 2, or 1 on slow GPUs (set by main.asm)
 
 sem_pos     db "POSITION", 0
 sem_nrm     db "NORMAL", 0
 sem_mat     db "MAT", 0
 sem_face    db "FACE", 0
+sem_uv      db "TEXCOORD", 0
+sem_col     db "COLOR", 0
+ui_stride   dd UI_VSIZE
 align 8
 layout_desc:
     dq sem_pos
@@ -81,6 +105,13 @@ layout_desc:
     dd 0, 42, 0, 24, 0, 0               ; R32_UINT
     dq sem_face
     dd 0, 42, 0, 28, 0, 0
+ui_layout_desc:
+    dq sem_pos
+    dd 0, 16, 0, 0, 0, 0                ; R32G32_FLOAT
+    dq sem_uv
+    dd 0, 16, 0, 8, 0, 0
+    dq sem_col
+    dd 0, 28, 0, 16, 0, 0               ; R8G8B8A8_UNORM
 
 src_name    db "kincore.hlsl", 0
 t_vs        db "vs_5_0", 0
@@ -92,6 +123,8 @@ e_ps_shadow db "ps_shadow", 0
 e_vs_full   db "vs_full", 0
 e_ps_comp   db "ps_comp", 0
 e_ps_down   db "ps_down", 0
+e_vs_ui     db "vs_ui", 0
+e_ps_ui     db "ps_ui", 0
 
 log_name    db "kincore_log.txt", 0
 m_title     db "KINCORE", 0
@@ -115,6 +148,7 @@ pDev        resq 1
 pCtx        resq 1
 pSwap       resq 1
 rtvBB       resq 1
+pBBTex      resq 1                  ; back buffer texture (kept for screenshots)
 ; [tex, rtv, srv] triples
 tgtColor    resq 3
 tgtId       resq 3
@@ -136,6 +170,28 @@ vsFull      resq 1
 psComp      resq 1
 psDown      resq 1
 rsState     resq 1
+uiVB        resq 1
+uiLayout    resq 1
+vsUI        resq 1
+psUI        resq 1
+fontTex     resq 1
+fontSrv     resq 1
+sampler     resq 1
+blendAlpha  resq 1
+sampdesc    resb 56
+QSLOTS      equ 4
+NTS         equ 6
+q_dj        resq QSLOTS
+q_ts        resq QSLOTS*NTS
+qdesc       resd 2
+qframe      resd 1
+dj_data     resq 2
+ts_data     resq NTS
+g_adapter   resb 132
+adesc       resb 320
+draws       resd 1
+tris        resd 1
+blenddesc   resb 264
 blob        resq 1
 errblob     resq 1
 mapped      resq 2
@@ -159,6 +215,7 @@ section .text
 log_line:
     PROLOGUE
     mov rbx, rcx
+    call con_print                      ; mirror into the in-game console
     lea rcx, [log_name]
     mov edx, 4                          ; FILE_APPEND_DATA
     mov r8d, 3                          ; share read|write
@@ -451,8 +508,8 @@ gfx_init:
     lea r9, [rtvBB]
     VCALL DEV_CreateRenderTargetView
     CHECK m_backbuf
-    mov rcx, [tmpq]
-    VCALL UNK_Release
+    mov rax, [tmpq]
+    mov [pBBTex], rax
 
     ; supersampled targets
     mov esi, [W]
@@ -602,8 +659,379 @@ gfx_init:
     VCALL DEV_CreateRasterizerState
     CHECK m_raster
 
+    call init_ui
+    call init_perf
     lea rcx, [m_ok]
     call log_line
+    EPILOGUE
+
+; ---------------------------------------------------------------- HUD resources
+init_ui:
+    PROLOGUE
+    ; dynamic vertex buffer
+    lea rdi, [bdesc]
+    mov dword [rdi], UI_VSIZE*UI_MAXV
+    mov dword [rdi+4], 2                ; DYNAMIC
+    mov dword [rdi+8], 1                ; VERTEX_BUFFER
+    mov dword [rdi+12], 0x10000
+    mov dword [rdi+16], 0
+    mov dword [rdi+20], 0
+    mov rcx, [pDev]
+    mov rdx, rdi
+    xor r8d, r8d
+    lea r9, [uiVB]
+    VCALL DEV_CreateBuffer
+    CHECK m_buffer
+
+    ; shaders + layout
+    lea rcx, [e_vs_ui]
+    lea rdx, [vsUI]
+    call make_vs
+    mov rbx, rax
+    mov rcx, rax
+    call blob_ptr_size
+    mov rcx, [pDev]
+    lea r8, [uiLayout]
+    mov [rsp+40], r8
+    mov [rsp+32], rdx
+    mov r9, rax
+    lea rdx, [ui_layout_desc]
+    mov r8d, 3
+    VCALL DEV_CreateInputLayout
+    CHECK m_layout
+    mov rcx, rbx
+    VCALL UNK_Release
+    lea rcx, [e_ps_ui]
+    lea rdx, [psUI]
+    call make_ps
+
+    ; font atlas texture (R8, immutable, straight from the baked blob)
+    lea rbx, [font_blob]
+    lea rdi, [tdesc]
+    movzx eax, word [rbx+4]             ; cellW
+    movzx ecx, word [rbx+8]             ; cols
+    imul eax, ecx
+    mov [rdi], eax
+    mov esi, eax                        ; row pitch
+    movzx eax, word [rbx+6]             ; cellH
+    movzx ecx, word [rbx+10]            ; rows
+    imul eax, ecx
+    mov [rdi+4], eax
+    mov dword [rdi+8], 1
+    mov dword [rdi+12], 1
+    mov dword [rdi+16], FMT_R8
+    mov dword [rdi+20], 1
+    mov dword [rdi+24], 0
+    mov dword [rdi+28], 1               ; IMMUTABLE
+    mov dword [rdi+32], 0x8             ; SHADER_RESOURCE
+    mov dword [rdi+36], 0
+    mov dword [rdi+40], 0
+    lea rax, [rbx+112]
+    mov [initdata], rax
+    mov [initdata+8], esi
+    mov dword [initdata+12], 0
+    mov rcx, [pDev]
+    mov rdx, rdi
+    lea r8, [initdata]
+    lea r9, [fontTex]
+    VCALL DEV_CreateTexture2D
+    CHECK m_texture
+    mov rcx, [pDev]
+    mov rdx, [fontTex]
+    xor r8d, r8d
+    lea r9, [fontSrv]
+    VCALL DEV_CreateShaderResourceView
+    CHECK m_view
+
+    ; linear clamp sampler
+    lea rdi, [sampdesc]
+    mov dword [rdi], 0x15               ; MIN_MAG_MIP_LINEAR
+    mov dword [rdi+4], 3                ; CLAMP
+    mov dword [rdi+8], 3
+    mov dword [rdi+12], 3
+    mov dword [rdi+16], 0
+    mov dword [rdi+20], 1               ; MaxAnisotropy
+    mov dword [rdi+24], 1               ; NEVER
+    mov dword [rdi+44], 0               ; MinLOD
+    mov dword [rdi+48], 0x7f7fffff      ; MaxLOD = FLT_MAX
+    mov rcx, [pDev]
+    mov rdx, rdi
+    lea r8, [sampler]
+    VCALL DEV_CreateSamplerState
+    CHECK m_raster
+
+    ; straight alpha blending for the HUD
+    lea rdi, [blenddesc]
+    mov dword [rdi+8], 1                ; BlendEnable
+    mov dword [rdi+12], 5               ; SRC_ALPHA
+    mov dword [rdi+16], 6               ; INV_SRC_ALPHA
+    mov dword [rdi+20], 1               ; ADD
+    mov dword [rdi+24], 2               ; ONE
+    mov dword [rdi+28], 6               ; INV_SRC_ALPHA
+    mov dword [rdi+32], 1               ; ADD
+    mov byte [rdi+36], 0x0f
+    lea rsi, [rdi+8]                    ; replicate RT0 into RT1..7 so every entry is valid
+    lea rdi, [rdi+40]
+    mov ecx, 32*7
+    rep movsb
+    lea rdi, [blenddesc]
+    mov rcx, [pDev]
+    mov rdx, rdi
+    lea r8, [blendAlpha]
+    VCALL DEV_CreateBlendState
+    CHECK m_raster
+    EPILOGUE
+
+; GPU timestamp queries (ring of QSLOTS frames) + the adapter's name
+init_perf:
+    PROLOGUE
+    xor esi, esi
+.q:
+    mov dword [qdesc], 1                ; TIMESTAMP_DISJOINT
+    mov dword [qdesc+4], 0
+    mov rcx, [pDev]
+    lea rdx, [qdesc]
+    lea r8, [q_dj]
+    lea r8, [r8+rsi*8]
+    VCALL DEV_CreateQuery
+    CHECK m_raster
+    xor edi, edi
+.t:
+    mov dword [qdesc], 0                ; TIMESTAMP
+    imul eax, esi, NTS
+    add eax, edi
+    lea r8, [q_ts]
+    lea r8, [r8+rax*8]
+    mov rcx, [pDev]
+    lea rdx, [qdesc]
+    VCALL DEV_CreateQuery
+    CHECK m_raster
+    inc edi
+    cmp edi, NTS
+    jb .t
+    inc esi
+    cmp esi, QSLOTS
+    jb .q
+    ; adapter description (UTF-16 -> ASCII)
+    mov rcx, [pDev]
+    lea rdx, [IID_IDXGIDevice]
+    lea r8, [tmpq]
+    VCALL 0                             ; QueryInterface
+    test eax, eax
+    js .out
+    mov rcx, [tmpq]
+    lea rdx, [tmpq+8]
+    VCALL 7                             ; IDXGIDevice::GetAdapter
+    mov rbx, rax
+    mov rcx, [tmpq]
+    VCALL UNK_Release
+    test ebx, ebx
+    js .out
+    mov rcx, [tmpq+8]
+    lea rdx, [adesc]
+    VCALL 8                             ; IDXGIAdapter::GetDesc
+    mov rcx, [tmpq+8]
+    VCALL UNK_Release
+    lea rsi, [adesc]
+    lea rdi, [g_adapter]
+    mov ecx, 80
+.c:
+    movzx eax, word [rsi]
+    test eax, eax
+    jz .end
+    cmp eax, 127
+    jb .ok
+    mov eax, '?'
+.ok:
+    mov [rdi], al
+    inc rdi
+    add rsi, 2
+    dec ecx
+    jnz .c
+.end:
+    mov byte [rdi], 0
+    ; under Wine the adapter name is Wine's guess, so say we are on Wine
+    mov rbx, rdi
+    lea rcx, [s_ntdll]
+    call GetModuleHandleA
+    test rax, rax
+    jz .named
+    mov rcx, rax
+    lea rdx, [s_winever]
+    call GetProcAddress
+    test rax, rax
+    jz .named
+    call rax                            ; -> version string
+    mov rsi, rax
+    mov rdi, rbx
+    lea rdx, [s_viawine]
+.w1:
+    mov al, [rdx]
+    test al, al
+    jz .w2
+    mov [rdi], al
+    inc rdi
+    inc rdx
+    jmp .w1
+.w2:
+    mov ecx, 24
+.w3:
+    mov al, [rsi]
+    test al, al
+    jz .w4
+    mov [rdi], al
+    inc rdi
+    inc rsi
+    dec ecx
+    jnz .w3
+.w4:
+    mov word [rdi], ')'
+.named:
+    lea rcx, [g_adapter]
+    call log_line
+.out:
+    EPILOGUE
+
+; ts_mark(ecx = index): end-timestamp query edi of the current slot
+ts_mark:
+    PROLOGUE
+    mov eax, [qframe]
+    and eax, QSLOTS-1
+    imul eax, eax, NTS
+    add eax, ecx
+    lea rdx, [q_ts]
+    mov rdx, [rdx+rax*8]
+    mov rcx, [pCtx]
+    VCALL CTX_End
+    EPILOGUE
+
+; read back the oldest slot: writes GPU ms per pass into g_perf+28.. (if ready)
+ts_read:
+    PROLOGUE
+    mov esi, [qframe]
+    sub esi, QSLOTS-1
+    js .out
+    and esi, QSLOTS-1
+    mov rcx, [pCtx]
+    lea rdx, [q_dj]
+    mov rdx, [rdx+rsi*8]
+    lea r8, [dj_data]
+    mov r9d, 16
+    mov qword [rsp+32], 0
+    VCALL CTX_GetData
+    test eax, eax
+    jnz .out                            ; S_FALSE: not ready yet
+    cmp dword [dj_data+8], 0
+    jne .out                            ; disjoint: timings unreliable
+    xor edi, edi
+.r:
+    imul eax, esi, NTS
+    add eax, edi
+    lea rdx, [q_ts]
+    mov rdx, [rdx+rax*8]
+    lea r8, [ts_data]
+    lea r8, [r8+rdi*8]
+    mov rcx, [pCtx]
+    mov r9d, 8
+    mov qword [rsp+32], 0
+    VCALL CTX_GetData
+    test eax, eax
+    jnz .out
+    inc edi
+    cmp edi, NTS
+    jb .r
+    ; ms = delta / freq * 1000, five passes + total
+    cvtsi2sd xmm2, qword [dj_data]
+    lea rbx, [g_perf]
+    xor edi, edi
+.p:
+    lea rcx, [ts_data]
+    mov rax, [rcx+rdi*8+8]
+    sub rax, [rcx+rdi*8]
+    cvtsi2sd xmm0, rax
+    divsd xmm0, xmm2
+    cvtsd2ss xmm0, xmm0
+    mulss xmm0, [f_thousand]
+    movss [rbx+28+rdi*4], xmm0
+    inc edi
+    cmp edi, NTS-1
+    jb .p
+    mov rax, [ts_data+(NTS-1)*8]
+    sub rax, [ts_data]
+    cvtsi2sd xmm0, rax
+    divsd xmm0, xmm2
+    cvtsd2ss xmm0, xmm0
+    mulss xmm0, [f_thousand]
+    movss [rbx+48], xmm0
+.out:
+    EPILOGUE
+
+; draw_ui: upload this frame's HUD quads and draw them over the back buffer
+draw_ui:
+    PROLOGUE
+    mov ebx, [ui_count]
+    test ebx, ebx
+    jz .out
+    cmp ebx, UI_MAXV
+    jbe .n_ok
+    mov ebx, UI_MAXV
+.n_ok:
+    mov rcx, [uiVB]
+    call map_cb
+    mov rdi, rax
+    lea rsi, [ui_verts]
+    imul ecx, ebx, UI_VSIZE
+    rep movsb
+    mov rcx, [uiVB]
+    call unmap_cb
+
+    mov rcx, [pCtx]
+    mov rdx, [uiLayout]
+    VCALL CTX_IASetInputLayout
+    mov rcx, [pCtx]
+    xor edx, edx
+    mov r8d, 1
+    lea r9, [uiVB]
+    lea rax, [ui_stride]
+    mov [rsp+32], rax
+    lea rax, [vb_offset]
+    mov [rsp+40], rax
+    VCALL CTX_IASetVertexBuffers
+    mov rcx, [pCtx]
+    mov rdx, [vsUI]
+    xor r8d, r8d
+    xor r9d, r9d
+    VCALL CTX_VSSetShader
+    mov rcx, [pCtx]
+    mov rdx, [psUI]
+    xor r8d, r8d
+    xor r9d, r9d
+    VCALL CTX_PSSetShader
+    mov rcx, [pCtx]
+    xor edx, edx
+    mov r8d, 1
+    lea r9, [fontSrv]
+    VCALL CTX_PSSetShaderResources
+    mov rcx, [pCtx]
+    xor edx, edx
+    mov r8d, 1
+    lea r9, [sampler]
+    VCALL CTX_PSSetSamplers
+    mov rcx, [pCtx]
+    mov rdx, [blendAlpha]
+    xor r8d, r8d
+    mov r9d, 0xffffffff
+    VCALL CTX_OMSetBlendState
+    mov rcx, [pCtx]
+    mov edx, ebx
+    xor r8d, r8d
+    VCALL CTX_Draw
+    mov rcx, [pCtx]
+    xor edx, edx
+    xor r8d, r8d
+    mov r9d, 0xffffffff
+    VCALL CTX_OMSetBlendState
+.out:
     EPILOGUE
 
 ; ---------------------------------------------------------------- frame
@@ -677,6 +1105,17 @@ draw_instances:
     lea rdx, [rdx+rax*8]
     mov r8d, [rdx]                      ; first vertex
     mov edx, [rdx+4]                    ; vertex count
+    inc dword [draws]
+    mov eax, edx
+    xor edx, edx
+    mov ecx, 3
+    div ecx
+    add [tris], eax
+    mov rdx, [meshTab]
+    mov eax, [rbx+INST_MESH]
+    lea rdx, [rdx+rax*8]
+    mov r8d, [rdx]
+    mov edx, [rdx+4]
     mov rcx, [pCtx]
     VCALL CTX_Draw
 .next:
@@ -688,6 +1127,16 @@ draw_instances:
 
 gfx_render:
     PROLOGUE
+    mov dword [draws], 0
+    mov dword [tris], 0
+    mov eax, [qframe]
+    and eax, QSLOTS-1
+    lea rdx, [q_dj]
+    mov rdx, [rdx+rax*8]
+    mov rcx, [pCtx]
+    VCALL CTX_Begin
+    xor ecx, ecx
+    call ts_mark
     ; ---- per-frame constants
     mov rcx, [cbs]
     call map_cb
@@ -698,6 +1147,7 @@ gfx_render:
     mov [rdi+4], eax
     mov eax, [g_cam+8]
     mov [rdi+8], eax
+    cvtsi2ss xmm5, dword [g_ss]
     movss xmm0, [g_so]
     mulss xmm0, [f_two]
     cvtsi2ss xmm1, dword [W]
@@ -713,19 +1163,19 @@ gfx_render:
     mov eax, [f_cosp]
     mov [rdi+24], eax
     cvtsi2ss xmm0, dword [W]
-    mulss xmm0, [f_two]
+    mulss xmm0, xmm5
     divss xmm0, [f_design_w]
     movss [rdi+28], xmm0                ; unit
     mov eax, [W]
-    shl eax, 1
+    imul eax, [g_ss]
     cvtsi2ss xmm0, eax
     movss [rdi+32], xmm0
     mov eax, [H]
-    shl eax, 1
+    imul eax, [g_ss]
     cvtsi2ss xmm0, eax
     movss [rdi+36], xmm0                ; ssSize
     movss xmm0, [g_so]
-    mulss xmm0, [f_two]
+    mulss xmm0, xmm5
     movss [rdi+40], xmm0                ; sc
     mov eax, [g_time]
     mov [rdi+44], eax
@@ -733,11 +1183,16 @@ gfx_render:
     movss [rdi+48], xmm0
     cvtsi2ss xmm0, dword [H]
     movss [rdi+52], xmm0                ; outSize
-    mov eax, [f_two]
-    mov [rdi+56], eax                   ; ssf
+    movss [rdi+56], xmm5                ; ssf
     mov dword [rdi+60], 0
     mov rcx, [cbs]
     call unmap_cb
+    lea rcx, [vpSS]
+    mov edx, [W]
+    imul edx, [g_ss]
+    mov r8d, [H]
+    imul r8d, [g_ss]
+    call set_viewport
 
     ; ---- shared state
     mov rcx, [pCtx]
@@ -795,6 +1250,8 @@ gfx_render:
     VCALL CTX_PSSetShader
     mov ecx, 1
     call draw_instances
+    mov ecx, 1
+    call ts_mark
 
     ; ---- pass 2: flat-shaded geometry + ids
     mov rcx, [pCtx]
@@ -828,6 +1285,8 @@ gfx_render:
     VCALL CTX_PSSetShader
     xor ecx, ecx
     call draw_instances
+    mov ecx, 2
+    call ts_mark
 
     ; ---- pass 3: ground + ink outline + rim light + creases
     mov rcx, [pCtx]
@@ -857,6 +1316,8 @@ gfx_render:
     mov edx, 3
     xor r8d, r8d
     VCALL CTX_Draw
+    mov ecx, 3
+    call ts_mark
 
     ; ---- pass 4: 2x2 downsample to the back buffer
     mov rcx, [pCtx]
@@ -893,6 +1354,36 @@ gfx_render:
     lea r9, [nullSrv]
     VCALL CTX_PSSetShaderResources
 
+    mov ecx, 4
+    call ts_mark
+    ; ---- pass 5: HUD
+    call draw_ui
+    mov ecx, 5
+    call ts_mark
+    mov eax, [qframe]
+    and eax, QSLOTS-1
+    lea rdx, [q_dj]
+    mov rdx, [rdx+rax*8]
+    mov rcx, [pCtx]
+    VCALL CTX_End
+    call ts_read
+    inc dword [qframe]
+    mov eax, [draws]
+    mov [g_perf+52], eax
+    mov eax, [tris]
+    mov [g_perf+56], eax
+    mov eax, [ui_count]
+    mov [g_perf+60], eax
+    mov rcx, [pCtx]
+    xor edx, edx
+    mov r8d, 1
+    lea r9, [nullSrv]
+    VCALL CTX_PSSetShaderResources
+
+    EPILOGUE
+
+gfx_present:
+    PROLOGUE
     mov rcx, [pSwap]
     xor edx, edx                        ; no vsync: main.asm paces frames to TARGET_FPS
     xor r8d, r8d
