@@ -1,0 +1,10 @@
+LIBRARY kernel32.dll
+EXPORTS
+GetModuleHandleA
+ExitProcess
+QueryPerformanceCounter
+QueryPerformanceFrequency
+CreateFileA
+WriteFile
+CloseHandle
+lstrlenA
