@@ -1,0 +1,473 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kincore gameplay mock</title></head>
+<body style="margin:0;background:#000">
+<canvas id="out"></canvas>
+<script src="engine.js"></script><script src="ships.js"></script><script src="world.js"></script><script src="ui.js"></script>
+<script>
+setTimeout(() => {
+const OUTW = 2560, OUTH = 1440, S = OUTW / 1920;
+const Wd = K.world, U = K.ui, C = U.C, S3 = K.ships;
+const cam = K.camera({ yaw: 0, pitch: 55, scale: 30, target: [1.5, 0, -2.5] });
+const objs = [];
+const add = (mesh, team, x, y, z, yaw = 0, extra = {}) => { const o = { mesh, team, pos: [x, y, z], yaw, ...extra }; objs.push(o); return o; };
+const toward = (a, b) => K.yawTo(b[0] - a[0], b[1] - a[1]);
+// world position of a local point on an object
+const wpt = (ob, p) => { const c = Math.cos(ob.yaw), s = Math.sin(ob.yaw), k = ob.scale || 1; return [ob.pos[0] + (p[0] * c + p[2] * s) * k, ob.pos[1] + p[1] * k, ob.pos[2] + (-p[0] * s + p[2] * c) * k]; };
+
+// ---------------------------------------------------------------- terrain (dead machinery = jungle)
+const mach = [[-22, 0, 6, 5, 1], [-31, -5, 5, 6, 2], [-24, 13, 4, 3, 3], [0, -17, 6, 4, 4], [-8, -22, 5, 4, 5], [10, -22, 6, 4, 6], [-15, -25, 4, 3, 13],
+  [20, 2, 6, 5, 7], [27, -8, 5, 6, 8], [23, 12, 5, 4, 9], [31, 4, 3, 4, 12], [2, 15, 6, 4, 10], [-6, 16.5, 4, 3, 11]];
+for (const [x, z, w, d, seed] of mach) add(S3.machinery(seed, w, d, 2.0), 'neutral', x, 0, z, 0, { noRim: true });
+// bridge rails over the breach
+for (const sgn of [-1, 1]) {
+  const c = [sgn * 3.11, sgn * 3.11], dir = [0.7071, -0.7071];
+  add(S3.rail(11), 'neutral', c[0] - dir[0] * 5.5, 0, c[1] - dir[1] * 5.5, (3 * Math.PI) / 4, { noRim: true });
+}
+// bastions
+const bR = add(S3.bastion(), 'red', 12, 0, -12, K.yawTo(-1, 0.75));
+const bB = add(S3.bastion(), 'blue', -12, 0, 12, K.yawTo(1, -1));
+// neutral camp in the blue top jungle (amber = neutral)
+const camp = [add(S3.crawler(), 'neutral', -21.5, 0.6, -8.4, K.yawTo(1, 0.4), { scale: 1.35 }), add(S3.crawler(), 'neutral', -18.6, 0.6, -10.2, K.yawTo(0.6, 1), { scale: 1.35 }), add(S3.crawler(), 'neutral', -22.4, 0.6, -11.8, K.yawTo(1, 1), { scale: 1.35 })];
+
+// ---------------------------------------------------------------- heroes
+const HOVER = 1.5;
+const lancer = add(S3.lancer(), 'blue', -8, HOVER, 4, toward([-8, 4], [6.5, -6]));
+const bulwark = add(S3.bulwark(), 'blue', 2.6, HOVER, -1.2, toward([2.6, -1.2], [6.5, -6]));
+const warden = add(S3.warden(), 'blue', -2.2, HOVER + 0.3, 4.2, toward([-2.2, 4.2], [2.6, -1.2]));
+const razorE = add(S3.razor(), 'red', -15.5, HOVER + 0.2, -3.2, toward([-15.5, -3.2], [-8, 4]));
+const maulerE = add(S3.mauler(), 'red', 7.4, HOVER, -6.6, toward([7.4, -6.6], [2.6, -1.2]));
+const bulwarkE = add(S3.bulwark(), 'red', 17.5, HOVER, -5.0, toward([17.5, -5.0], [8, 0]));
+// ---------------------------------------------------------------- drones
+const dB = [[7.2, -1.0, 0], [5.6, 1.4, 1], [0.4, -6.4, 0], [3.0, -7.0, 1], [9.4, -3.2, 0]];
+const dR = [[11.6, -7.6, 0], [10.0, -10.4, 1], [13.4, -5.6, 1], [15.0, -8.4, 0]];
+const drones = [];
+for (const [x, z, r] of dB) drones.push({ o: add(S3.drone(r), 'blue', x, 1.0, z, toward([x, z], [11, -8])), team: 'blue', x, z });
+for (const [x, z, r] of dR) drones.push({ o: add(S3.drone(r), 'red', x, 1.0, z, toward([x, z], [6, -3])), team: 'red', x, z });
+// debris from a destroyed red drone (blocks fly apart, no smoke)
+const boom = [10.4, 1.4, -4.6];
+for (let i = 0; i < 9; i++) {
+  const a = i * 2.4, r = 0.6 + K.hash(i, 3) * 1.3;
+  const m = K.mesh(); const sz = 0.16 + K.hash(i, 9) * 0.2;
+  K.box(m, -sz, -sz, -sz, sz, sz, sz, i % 3 ? 'hull' : 'paint');
+  K.rotX(m, a); K.rotZ(m, a * 0.7);
+  add(m, 'red', boom[0] + Math.cos(a) * r, boom[1] + 0.3 + K.hash(i, 5) * 1.4, boom[2] + Math.sin(a) * r * 0.8, a);
+}
+
+const out = document.getElementById('out');
+const ground = Wd.makeGround(cam);
+const res = K.render(out, { W: OUTW, H: OUTH, SS: 2, cam, objects: objs, ground });
+const ctx = out.getContext('2d');
+ctx.setTransform(S, 0, 0, S, 0, 0);
+const P = (p) => res.proj(p).map((v) => v / S);
+const ppu = res.pxPerUnit / S;
+
+// ================================================================ WORLD FX
+ctx.lineJoin = 'miter';
+// --- engine trails: hard-edged tapered ribbons, two tones (team light, white core)
+function trail(ob, local, len, w) {
+  // stepped ribbon: 3 segments at 100/50/25% alpha, team light colour, white stub at the nozzle
+  const a = wpt(ob, local);
+  const back = [Math.sin(ob.yaw), 0, Math.cos(ob.yaw)];
+  const pa = P(a), pb = P([a[0] + back[0] * len, a[1], a[2] + back[2] * len]);
+  const dx = pb[0] - pa[0], dy = pb[1] - pa[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  const col = U.teamL(ob.team);
+  const steps = [[0, 0.34, 1], [0.34, 0.67, 0.5], [0.67, 1, 0.25]];
+  for (const [t0, t1, al] of steps) {
+    const w0 = w * (1 - t0 * 0.7), w1 = w * (1 - t1 * 0.7);
+    ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath();
+    ctx.moveTo(pa[0] + dx * t0 + nx * w0, pa[1] + dy * t0 + ny * w0); ctx.lineTo(pa[0] + dx * t1 + nx * w1, pa[1] + dy * t1 + ny * w1);
+    ctx.lineTo(pa[0] + dx * t1 - nx * w1, pa[1] + dy * t1 - ny * w1); ctx.lineTo(pa[0] + dx * t0 - nx * w0, pa[1] + dy * t0 - ny * w0); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = C.text;
+  ctx.beginPath(); ctx.moveTo(pa[0] + nx * w * 0.4, pa[1] + ny * w * 0.4); ctx.lineTo(pa[0] + dx * 0.18, pa[1] + dy * 0.18); ctx.lineTo(pa[0] - nx * w * 0.4, pa[1] - ny * w * 0.4); ctx.closePath(); ctx.fill();
+}
+trail(lancer, [0.42, 0.38, 2.9], 1.8, 5); trail(lancer, [-0.42, 0.38, 2.9], 1.8, 5);
+trail(razorE, [0.42, 0.32, 2.6], 2.6, 5); trail(razorE, [-0.42, 0.32, 2.6], 2.6, 5);
+for (const x of [-0.9, 0, 0.9]) trail(bulwark, [x, 0.35, 3.55], 1.0, 4.5);
+trail(warden, [0.55, 0.35, 2.3], 1.0, 4); trail(warden, [-0.55, 0.35, 2.3], 1.0, 4);
+trail(maulerE, [0.55, 0.45, 2.6], 0.9, 5); trail(maulerE, [-0.55, 0.45, 2.6], 0.9, 5);
+trail(bulwarkE, [0, 0.35, 3.55], 1.0, 4.5); trail(bulwarkE, [0.9, 0.35, 3.55], 1.0, 4.5); trail(bulwarkE, [-0.9, 0.35, 3.55], 1.0, 4.5);
+
+// --- selection + range ring for the player's ship (polygon rings, 24 sides)
+const lg = [lancer.pos[0], lancer.pos[2]];
+ctx.lineWidth = 2; ctx.strokeStyle = K.rgba(K.RAMPS.blue[4], 0.5);
+ctx.setLineDash([10, 8]); U.groundRing(ctx, P, lg[0], lg[1], 11, 24); ctx.stroke(); ctx.setLineDash([]);
+ctx.lineWidth = 5; ctx.strokeStyle = C.ink; U.groundRing(ctx, P, lg[0], lg[1], 2.9, 24); ctx.stroke();
+ctx.lineWidth = 2.5; ctx.strokeStyle = C.text; U.groundRing(ctx, P, lg[0], lg[1], 2.9, 24); ctx.stroke();
+for (let i = 0; i < 4; i++) { // 4 notch ticks
+  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+  const p1 = P([lg[0] + Math.cos(a) * 2.9, 0.02, lg[1] + Math.sin(a) * 2.9]), p2 = P([lg[0] + Math.cos(a) * 3.5, 0.02, lg[1] + Math.sin(a) * 3.5]);
+  ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = C.text; ctx.stroke();
+}
+
+// --- click-to-move: dashed path + 4 chevrons converging on the click point
+const mv = [-1.0, 9.4];
+{
+  const a = P([lg[0], 0.02, lg[1]]), b = P([mv[0], 0.02, mv[1]]);
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+  const ux = dx / L, uy = dy / L;
+  const st = 2.9 * ppu * 1.02, en = L - 30;
+  for (let d = st; d < en; d += 22) {
+    const x = a[0] + ux * d, y = a[1] + uy * d;
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 4, y - 4, 8, 8);
+    ctx.fillStyle = C.text; ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
+  }
+  // marker: ground octagon + chevrons
+  ctx.lineWidth = 5; ctx.strokeStyle = C.ink; U.groundRing(ctx, P, mv[0], mv[1], 1.0, 8, 0.02, Math.PI / 8); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = C.text; ctx.stroke();
+  ctx.fillStyle = K.rgba(C.text, 0.25); U.groundRing(ctx, P, mv[0], mv[1], 1.0, 8, 0.02, Math.PI / 8); ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    const ang = (i / 4) * Math.PI * 2;
+    const r0 = 1.45, r1 = 2.1, wv = 0.55;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const pts = [[c * r0, s * r0], [c * r1 - s * wv, s * r1 + c * wv], [c * (r1 - 0.25), s * (r1 - 0.25)], [c * r1 + s * wv, s * r1 - c * wv]]
+      .map((q) => P([mv[0] + q[0], 0.02, mv[1] + q[1]]));
+    ctx.beginPath(); pts.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath();
+    ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.stroke(); ctx.fillStyle = C.text; ctx.fill();
+  }
+}
+
+// --- Warden: repair tether + hex shield on the allied Bulwark
+{
+  const a = P(wpt(warden, [0, 1.25, 0.3])), b = P(wpt(bulwark, [0, 1.2, 0]));
+  ctx.lineWidth = 9; ctx.strokeStyle = K.rgba(K.RAMPS.blue[4], 0.25); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = C.blueL; ctx.stroke();
+  // pulses
+  for (let t = 0.2; t < 0.95; t += 0.25) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; ctx.fillStyle = C.text; U.poly(ctx, x, y, 5, 4, 0); ctx.fill(); }
+  // hex shield: one flat hexagon plate at hover height (25% fill, light edge)
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const ang = (i / 6) * Math.PI * 2 + Math.PI / 6; const q = P([bulwark.pos[0] + Math.cos(ang) * 3.9, bulwark.pos[1] - 0.6, bulwark.pos[2] + Math.sin(ang) * 3.9]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+  ctx.closePath(); ctx.fillStyle = K.rgba(K.RAMPS.blue[4], 0.25); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = C.blueL; ctx.stroke();
+}
+
+// --- generic beam: outer team band (50%), team line, white core
+function beam(a, b, team, w) {
+  const col = U.teamL(team);
+  ctx.lineCap = 'butt';
+  ctx.globalAlpha = 0.25; ctx.lineWidth = w * 2.6; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
+  ctx.lineWidth = Math.max(1.5, w * 0.35); ctx.strokeStyle = C.text; ctx.stroke();
+}
+function flash(p, r, team, rot = 0) {
+  ctx.fillStyle = U.teamL(team); ctx.globalAlpha = 0.5; U.poly(ctx, p[0], p[1], r * 1.25, 8, Math.PI / 8); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = U.teamL(team); U.star4(ctx, p[0], p[1], r, r * 0.3, rot); ctx.fill();
+  ctx.fillStyle = C.text; U.star4(ctx, p[0], p[1], r * 0.55, r * 0.18, rot); ctx.fill();
+}
+// red bastion zaps a blue drone
+{
+  const a = P(wpt(bR, [0, 6.45, 0])), tgt = drones[0].o, b = P(wpt(tgt, [0, 0.3, 0]));
+  beam(a, b, 'red', 6); flash(b, 20, 'red', 0.4); flash(a, 14, 'red');
+}
+// player's rail shot just fired at the Mauler: segmented slug trail
+{
+  const a = wpt(lancer, [0, 0.36, -4.6]), b = wpt(maulerE, [0, 0.6, 0]);
+  const pa = P(a), pb = P(b);
+  beam(pa, pb, 'blue', 4);
+  const n = 7;
+  for (let i = 1; i < n; i++) { const t = i / n; const x = pa[0] + (pb[0] - pa[0]) * t, y = pa[1] + (pb[1] - pa[1]) * t; ctx.fillStyle = C.text; U.poly(ctx, x, y, 6, 4, Math.atan2(pb[1] - pa[1], pb[0] - pa[0])); ctx.fill(); }
+  flash(pa, 22, 'blue', 0.2); flash(pb, 20, 'blue', 0.75);
+}
+// bulwark turret tracers at the mauler
+{
+  for (const [tz, k] of [[-1.6, 0]]) for (const ox of [-0.2, 0.2]) {
+    const muzzle = wpt(bulwark, [ox, 0.85 + 0.42 + k * 0.7, tz - 0.4 - 1.95]);
+    const pm = P(muzzle), pt = P(wpt(maulerE, [ox * 2 + k * 0.4, 0.9, 0.5]));
+    const dx = pt[0] - pm[0], dy = pt[1] - pm[1];
+    // dashed tracer blocks
+    for (let t = 0.25 + k * 0.1; t < 0.9; t += 0.3) {
+      const x = pm[0] + dx * t, y = pm[1] + dy * t; const L = Math.hypot(dx, dy);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = C.blueL; ctx.fillRect(-12, -2.5, 24, 5); ctx.fillStyle = C.text; ctx.fillRect(-4, -1.2, 14, 2.4); ctx.restore();
+    }
+    flash(pm, 9, 'blue', 0.2);
+  }
+}
+// mauler claws spark on the bulwark's bow
+flash(P(wpt(bulwark, [0.4, 0.9, -3.0])), 17, 'red', 0.3);
+flash(P(wpt(bulwark, [-0.6, 0.5, -2.6])), 11, 'red', 0.7);
+// drone bolts
+function bolt(a, b, team) {
+  const pa = P(a), pb = P(b); const t = 0.55;
+  const x = pa[0] + (pb[0] - pa[0]) * t, y = pa[1] + (pb[1] - pa[1]) * t, ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = C.ink; ctx.fillRect(-11, -4, 22, 8);
+  ctx.fillStyle = U.teamL(team); ctx.fillRect(-10, -3, 20, 6); ctx.fillStyle = C.text; ctx.fillRect(0, -1.5, 9, 3);
+  ctx.restore();
+}
+bolt(wpt(drones[1].o, [0, 0.3, -1.4]), wpt(drones[5].o, [0, 0.3, 0]), 'blue');
+bolt(wpt(drones[4].o, [0, 0.3, -1.4]), wpt(drones[7].o, [0, 0.3, 0]), 'blue');
+bolt(wpt(drones[6].o, [0, 0.3, -1.4]), wpt(drones[3].o, [0, 0.3, 0]), 'red');
+bolt(wpt(drones[8].o, [0, 0.3, -1.0]), wpt(drones[4].o, [0, 0.3, 0]), 'red');
+// explosion: white octagon core, team ring, hard shards
+{
+  const p = P(boom);
+  ctx.fillStyle = K.rgba(K.RAMPS.red[4], 0.25); U.poly(ctx, p[0], p[1], 46, 8, Math.PI / 8, 0.62); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = C.redL; U.poly(ctx, p[0], p[1], 46, 8, Math.PI / 8, 0.62); ctx.stroke();
+  ctx.fillStyle = C.redL; U.poly(ctx, p[0], p[1], 25, 8, Math.PI / 8); ctx.fill();
+  ctx.fillStyle = C.text; U.poly(ctx, p[0], p[1], 15, 8, Math.PI / 8); ctx.fill();
+  ctx.fillStyle = C.text;
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; ctx.save(); ctx.translate(p[0] + Math.cos(a) * 34, p[1] + Math.sin(a) * 25); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(14, 0); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+}
+// hovered enemy: red corner brackets around the Razor (attack target)
+{
+  const c = P(wpt(razorE, [0, 0.4, 0.3])); const w = 170, h = 120, L = 22;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const x = c[0] + sx * w / 2, y = c[1] + sy * h / 2;
+    ctx.beginPath(); ctx.moveTo(x - sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y - sy * L);
+    ctx.lineCap = 'square'; ctx.lineWidth = 7; ctx.strokeStyle = C.ink; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = C.redL; ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = 4; ctx.strokeStyle = C.ink; U.groundRing(ctx, P, razorE.pos[0], razorE.pos[2], 3.0, 24); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = C.redL; U.groundRing(ctx, P, razorE.pos[0], razorE.pos[2], 3.0, 24); ctx.stroke();
+}
+
+// ================================================================ UNIT BARS
+function unitBar(ob, o) {
+  const top = P([ob.pos[0], ob.pos[1] + (o.h || 1.6), ob.pos[2]]);
+  const w = o.w, h = o.hh || 9, x = Math.round(top[0] - w / 2), y = Math.round(top[1] - (o.lift || 30));
+  const col = U.team(ob.team);
+  if (o.lvl) {
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 25, y - 3, 24, h + 6 + (o.en ? 6 : 0));
+    ctx.fillStyle = ob.team === 'blue' ? K.RAMPS.blue[1] : K.RAMPS.red[1]; ctx.fillRect(x - 23, y - 1, 20, h + 2 + (o.en ? 6 : 0));
+    U.text(ctx, String(o.lvl), x - 13, y + h + (o.en ? 3 : 0), { size: 12, mono: true, align: 'center' });
+  }
+  U.bar(ctx, x, y, w, h, o.hp, o.max, col, { seg: o.seg || 0, bigSeg: o.big, lost: o.lost });
+  if (o.en) U.bar(ctx, x, y + h + 3, w, 3, o.en, 100, C.energy, {});
+  if (o.self) { ctx.strokeStyle = C.text; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, w + 6, h + 6 + (o.en ? 6 : 0)); }
+  if (o.name) U.text(ctx, o.name, x, y - 7, { size: 11, color: o.self ? C.text : C.sub, outline: 3 });
+}
+unitBar(lancer, { w: 100, hp: 1240, max: 1680, seg: 100, big: 500, lost: 160, lvl: 14, en: 62, self: true, h: 1.2, lift: 42 });
+unitBar(bulwark, { w: 100, hp: 2410, max: 3300, seg: 100, big: 1000, lost: 120, lvl: 13, en: 40, name: 'BULWARK', h: 2.4 });
+unitBar(warden, { w: 100, hp: 1500, max: 1500, seg: 100, big: 500, lvl: 12, en: 81, name: 'WARDEN', h: 1.4 });
+unitBar(razorE, { w: 100, hp: 1310, max: 1520, seg: 100, big: 500, lvl: 15, en: 55, name: 'RAZOR', h: 1.0, lift: 78 });
+unitBar(maulerE, { w: 100, hp: 760, max: 2280, seg: 100, big: 1000, lost: 330, lvl: 13, en: 30, name: 'MAULER', h: 1.5, lift: 62 });
+unitBar(bulwarkE, { w: 100, hp: 2900, max: 3100, seg: 100, big: 1000, lvl: 12, en: 66, name: 'BULWARK', h: 2.4 });
+unitBar(bR, { w: 150, hp: 3100, max: 5000, seg: 250, big: 1000, h: 7.2, hh: 11, lift: 18 });
+unitBar(bB, { w: 150, hp: 4600, max: 5000, seg: 250, big: 1000, h: 7.2, hh: 11, lift: 18 });
+drones.forEach((d, i) => unitBar(d.o, { w: 40, hp: [210, 300, 160, 300, 90, 120, 300, 260, 300][i], max: 300, hh: 5, h: 0.6, lift: 14 }));
+
+// --- damage numbers (mono, ink outline; white = dealt, amber = crit, red = taken)
+const dmg = (p, s, col, size) => { const q = P(p); U.text(ctx, s, q[0], q[1], { size, mono: true, color: col, outline: 6, align: 'center', weight: 800 }); };
+dmg([maulerE.pos[0] - 2.2, 6.0, maulerE.pos[2] - 1.6], '412', C.amberL, 34);
+dmg([maulerE.pos[0] - 3.4, 2.4, maulerE.pos[2] + 0.2], '38', C.text, 20);
+dmg([maulerE.pos[0] - 4.4, 3.4, maulerE.pos[2] - 0.6], '41', C.text, 20);
+dmg([bulwark.pos[0] + 1.6, 4.4, bulwark.pos[2] + 0.4], '-86', C.redL, 22);
+dmg([drones[0].o.pos[0] + 0.6, 2.8, drones[0].o.pos[2]], '-120', C.redL, 18);
+{ const q = P([boom[0], 3.6, boom[2]]); U.text(ctx, '+18', q[0] + 14, q[1] - 10, { size: 18, mono: true, color: C.amberL, outline: 5, weight: 800 }); }
+
+// attack cursor hovering the razor
+U.cursorAttack(ctx, P(wpt(razorE, [0.4, 0.4, -0.6]))[0] + 18, P(wpt(razorE, [0, 0.4, 0]))[1] + 14);
+
+// ================================================================ HUD
+// --- top centre: score
+{
+  const cx = 960, y = 14;
+  U.panel(ctx, cx - 210, y, 420, 54, { corners: 'bl br', cut: 14 });
+  ctx.fillStyle = C.blue; ctx.fillRect(cx - 206, y + 4, 128, 46);
+  ctx.fillStyle = C.red; ctx.fillRect(cx + 78, y + 4, 128, 46);
+  ctx.fillStyle = K.RAMPS.blue[1]; ctx.fillRect(cx - 206, y + 38, 128, 12);
+  ctx.fillStyle = K.RAMPS.red[1]; ctx.fillRect(cx + 78, y + 38, 128, 12);
+  U.text(ctx, '14', cx - 142, y + 37, { size: 30, mono: true, align: 'center', outline: 0 });
+  U.text(ctx, '09', cx + 142, y + 37, { size: 30, mono: true, align: 'center' });
+  U.text(ctx, '18:42', cx, y + 32, { size: 24, mono: true, align: 'center' });
+  // bastion pips (remaining per team, 9 each)
+  for (let i = 0; i < 9; i++) {
+    ctx.fillStyle = i < 7 ? C.blueL : '#262B37'; ctx.fillRect(cx - 62 + i * 6.5 - 4, y + 42, 4, 6);
+    ctx.fillStyle = i < 5 ? C.redL : '#262B37'; ctx.fillRect(cx + 62 - i * 6.5, y + 42, 4, 6);
+  }
+  U.text(ctx, 'MID', cx, y + 49, { size: 9, align: 'center', color: C.sub });
+}
+// --- top left: allied roster
+{
+  const roster = [['lancer', 'YOU', 14, 0.74, 'ready'], ['bulwark', 'BULWARK', 13, 0.73, 'ready'], ['warden', 'WARDEN', 12, 1, 'cd'], ['razor', 'RAZOR', 13, 0, 'dead'], ['mauler', 'MAULER', 12, 0.4, 'ready']];
+  U.panel(ctx, 14, 14, 240, 30, { corners: 'tl', cut: 10, accent: C.blue, accentW: 60 });
+  U.text(ctx, 'BLUE FLEET', 26, 35, { size: 13, color: C.text });
+  U.text(ctx, '5V5', 240, 35, { size: 11, color: C.sub, align: 'right' });
+  roster.forEach(([k, n, lv, hp, st], i) => {
+    const x = 14, y = 52 + i * 50;
+    U.panel(ctx, x, y, 240, 44, { cut: 8, corners: 'tl br', stroke: i === 0 ? C.text : C.border });
+    ctx.fillStyle = st === 'dead' ? '#1C2029' : K.RAMPS.blue[0]; ctx.fillRect(x + 4, y + 4, 36, 36);
+    U.icons.cls(ctx, k, x + 22, y + 22, 30, st === 'dead' ? '#373E50' : C.blueL);
+    U.text(ctx, n, x + 48, y + 19, { size: 12, color: st === 'dead' ? C.dim : C.text });
+    U.text(ctx, String(lv), x + 226, y + 19, { size: 12, mono: true, color: C.sub, align: 'right' });
+    if (st === 'dead') { U.text(ctx, 'REBUILD 0:12', x + 48, y + 36, { size: 11, color: C.redL }); }
+    else U.bar(ctx, x + 48, y + 26, 150, 6, hp * 100, 100, C.blue, { seg: 10 });
+    // ultimate pip
+    ctx.fillStyle = st === 'ready' ? C.blueL : '#262B37'; U.poly(ctx, x + 218, y + 30, 7, 4, 0); ctx.fill();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+  });
+}
+// --- top right: kill feed + resources
+{
+  const feed = [['razor', 'red', 'bulwark', 'blue', 'BULWARK', '0:48'], ['lancer', 'blue', 'mauler', 'red', 'RAIL CRIT', '0:21'], ['bulwark', 'blue', 'drone', 'red', 'BASTION T2', '0:05']];
+  feed.forEach(([a, at, b, bt, what], i) => {
+    const x = 1556, y = 14 + i * 40, w = 350;
+    U.panel(ctx, x, y, w, 34, { cut: 8, corners: 'tl br', shadow: true });
+    ctx.fillStyle = at === 'blue' ? K.RAMPS.blue[1] : K.RAMPS.red[1]; ctx.fillRect(x + 4, y + 4, 26, 26);
+    U.icons.cls(ctx, a, x + 17, y + 17, 22, C.text);
+    // arrow chevrons
+    ctx.fillStyle = C.sub;
+    for (let k = 0; k < 2; k++) { const ox = x + 42 + k * 9; ctx.beginPath(); ctx.moveTo(ox, y + 10); ctx.lineTo(ox + 7, y + 17); ctx.lineTo(ox, y + 24); ctx.lineTo(ox + 3, y + 17); ctx.closePath(); ctx.fill(); }
+    if (b === 'drone') { ctx.fillStyle = K.RAMPS.red[1]; ctx.fillRect(x + 66, y + 4, 26, 26); ctx.fillStyle = C.text; U.poly(ctx, x + 79, y + 17, 9, 8, Math.PI / 8); ctx.fill(); }
+    else { ctx.fillStyle = bt === 'blue' ? K.RAMPS.blue[1] : K.RAMPS.red[1]; ctx.fillRect(x + 66, y + 4, 26, 26); U.icons.cls(ctx, b, x + 79, y + 17, 22, C.text); }
+    U.text(ctx, what, x + 102, y + 22, { size: 12, color: i === 1 ? C.amberL : C.text });
+    U.text(ctx, feed[i][5], x + w - 12, y + 22, { size: 11, mono: true, color: C.sub, align: 'right' });
+  });
+  U.text(ctx, '62 FPS   18 MS', 1906, 150, { size: 10, mono: true, color: C.dim, align: 'right' });
+}
+
+// --- bottom centre: command deck
+const deckX = 520, deckY = 900, deckW = 880, deckH = 166;
+U.panel(ctx, deckX, deckY, deckW, deckH, { cut: 16, corners: 'tl tr', accent: C.blue, accentW: 120 });
+// portrait (rendered with the same engine)
+{
+  const pc = document.createElement('canvas');
+  const pcam = K.camera({ yaw: -38, pitch: 34, scale: 40, target: [0, 0.4, -0.9] });
+  K.render(pc, { W: 300, H: 300, SS: 2, cam: pcam, design: 300 * 1.25, objects: [{ mesh: S3.lancer(), team: 'blue', pos: [0, 0, 0], yaw: 0 }], bg: K.hex(K.RAMPS.blue[0]), shadows: false });
+  const px = deckX + 14, py = deckY + 14;
+  ctx.fillStyle = C.ink; ctx.fillRect(px - 2, py - 2, 140, 140);
+  ctx.drawImage(pc, px, py, 136, 136);
+  // level badge (octagon)
+  ctx.fillStyle = C.ink; U.poly(ctx, px + 124, py + 124, 21, 8, Math.PI / 8); ctx.fill();
+  ctx.fillStyle = K.RAMPS.blue[1]; U.poly(ctx, px + 124, py + 124, 17, 8, Math.PI / 8); ctx.fill();
+  U.text(ctx, '14', px + 124, py + 130, { size: 16, mono: true, align: 'center' });
+  // xp strip (violet = progression)
+  U.bar(ctx, px, py + 144, 136, 4, 64, 100, C.violet, {});
+  U.text(ctx, 'LANCER', px + 4, py + 16, { size: 12, outline: 3 });
+}
+// abilities
+const ab = [
+  ['Q', 'rail', 'RAIL SHOT', 0, 60], ['W', 'fold', 'PHASE FOLD', 0.55, 45], ['E', 'spike', 'SENSOR SPIKE', 0, 30], ['R', 'overcharge', 'OVERCHARGE', 0, 100],
+];
+ab.forEach(([k, ic, name, cd, cost], i) => {
+  const s = 78, x = deckX + 172 + i * 90, y = deckY + 22;
+  const ready = cd === 0;
+  U.panel(ctx, x, y, s, s, { cut: 10, corners: 'tl br', fill: K.RAMPS.blue[0], stroke: i === 3 ? C.blueL : C.border, lw: i === 3 ? 3 : 2, shadow: true });
+  U.icons[ic](ctx, x + 10, y + 10, s - 20, i === 3 ? C.blueL : C.blue);
+  if (!ready) {
+    ctx.fillStyle = K.rgba(C.ink, 0.5); U.path(ctx, x + 2, y + 2 + (s - 4) * (1 - cd), s - 4, (s - 4) * cd, 0, ''); ctx.fill();
+    ctx.fillStyle = K.rgba(C.ink, 0.5); U.path(ctx, x + 2, y + 2, s - 4, s - 4, 9, 'tl br'); ctx.fill();
+    U.text(ctx, '4', x + s / 2, y + s / 2 + 11, { size: 30, mono: true, align: 'center', outline: 5 });
+  }
+  U.key(ctx, k, x - 4, y - 8);
+  U.text(ctx, String(cost), x + s - 6, y + s - 6, { size: 11, mono: true, align: 'right', color: C.energy, outline: 3 });
+  U.text(ctx, name, x + s / 2, y + s + 18, { size: 9.5, align: 'center', color: ready ? C.sub : C.dim, track: 0.6 });
+});
+// boost / repair (small)
+[['D', 'boost', 0], ['F', 'repair', 0.3]].forEach(([k, ic, cd], i) => {
+  const s = 46, x = deckX + 540 + i * 56, y = deckY + 22;
+  U.panel(ctx, x, y, s, s, { cut: 7, corners: 'tl br', fill: '#171C28', shadow: true });
+  U.icons[ic](ctx, x + 7, y + 7, s - 14, C.text);
+  if (cd) { ctx.fillStyle = K.rgba(C.ink, 0.5); ctx.fillRect(x + 2, y + 2 + (s - 4) * (1 - cd), s - 4, (s - 4) * cd); }
+  U.key(ctx, k, x - 4, y - 8);
+});
+// hp + energy
+{
+  const x = deckX + 172, y = deckY + 128, w = 438;
+  U.bar(ctx, x, y, w, 16, 1240, 1680, C.blue, { seg: 100, bigSeg: 500, lost: 160 });
+  U.text(ctx, '1240 / 1680', x + w / 2, y + 13, { size: 12, mono: true, align: 'center', outline: 3 });
+  U.text(ctx, '+4.2', x + w - 6, y + 13, { size: 10, mono: true, align: 'right', color: C.text, outline: 3 });
+  U.bar(ctx, x, y + 21, w, 8, 62, 100, C.energy, { seg: 10 });
+}
+// stats column
+{
+  const x = deckX + 652, y = deckY + 84;
+  const st = [['ATK', '142'], ['ARM', '38'], ['SPD', '4.2'], ['RNG', '11']];
+  st.forEach(([k, v], i) => {
+    const xx = x + (i % 2) * 110, yy = y + Math.floor(i / 2) * 24;
+    U.text(ctx, k, xx, yy, { size: 10, color: C.sub });
+    U.text(ctx, v, xx + 92, yy, { size: 13, mono: true, align: 'right' });
+  });
+  // scrap (currency = amber)
+  const sx = deckX + 652, sy = deckY + 134;
+  ctx.fillStyle = C.ink; ctx.fillRect(sx - 2, sy - 2, 214, 26);
+  ctx.fillStyle = '#171C28'; ctx.fillRect(sx, sy, 210, 22);
+  ctx.fillStyle = C.amber; ctx.fillRect(sx + 6, sy + 5, 12, 12); ctx.fillStyle = C.amberL; ctx.fillRect(sx + 6, sy + 5, 12, 4);
+  ctx.fillStyle = C.ink; ctx.fillRect(sx + 11, sy + 5, 2, 12);
+  U.text(ctx, 'SCRAP', sx + 26, sy + 16, { size: 10, color: C.sub });
+  U.text(ctx, '1,284', sx + 200, sy + 17, { size: 15, mono: true, align: 'right', color: C.amberL });
+}
+// module slots (6 inventory blocks)
+{
+  const x = deckX + 652, y = deckY + 22;
+  const mods = [K.RAMPS.blue[2], K.RAMPS.amber[3], K.RAMPS.violet[3], K.RAMPS.hull[3], null, null];
+  mods.forEach((c, i) => {
+    const s = 31, xx = x + (i % 6) * 35, yy = y;
+    ctx.fillStyle = C.ink; ctx.fillRect(xx - 1, yy - 1, s + 2, s + 2);
+    ctx.fillStyle = '#171C28'; ctx.fillRect(xx, yy, s, s);
+    if (c) {
+      // little iso block icon: top / left / right faces
+      const cx = xx + s / 2, cy = yy + s / 2 + 1, r = 9;
+      const base = K.hex(c);
+      ctx.fillStyle = K.rgb(K.mix(base, [255, 255, 255], 0.25)); ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy - r / 2); ctx.lineTo(cx, cy); ctx.lineTo(cx - r, cy - r / 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(cx - r, cy - r / 2); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy + r / 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = K.rgb(K.mix(base, [6, 8, 15], 0.4)); ctx.beginPath(); ctx.moveTo(cx + r, cy - r / 2); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx + r, cy + r / 2); ctx.closePath(); ctx.fill();
+    } else { ctx.strokeStyle = '#262B37'; ctx.setLineDash([3, 3]); ctx.strokeRect(xx + 5.5, yy + 5.5, s - 11, s - 11); ctx.setLineDash([]); }
+  });
+  U.text(ctx, 'MODULES', x, y - 6, { size: 9, color: C.sub });
+}
+// buffs above the deck
+{
+  const bf = [[C.blueL, 'SH', '3'], [C.amberL, 'OC', '']];
+  bf.forEach(([c, t, n], i) => {
+    const x = deckX + 172 + i * 34, y = deckY - 36;
+    U.panel(ctx, x, y, 28, 28, { cut: 5, corners: 'tl br', fill: '#171C28', stroke: c });
+    U.text(ctx, t, x + 14, y + 19, { size: 10, align: 'center', color: c, track: 0 });
+    if (n) U.text(ctx, n, x + 26, y + 28, { size: 10, mono: true, align: 'right', outline: 3 });
+  });
+}
+
+// --- minimap (bottom right)
+{
+  const mx = 1620, my = 776, ms = 286;
+  U.panel(ctx, mx - 8, my - 8, ms + 16, ms + 16, { cut: 14, corners: 'tl br' });
+  const toM = (x, z) => [mx + ((x + Wd.HALF) / (2 * Wd.HALF)) * ms, my + ((z + Wd.HALF) / (2 * Wd.HALF)) * ms];
+  // rasterise the arena coarsely (cells), same rules as the deck shader
+  const cell = 1;
+  for (let gz = -Wd.HALF; gz < Wd.HALF; gz += cell) for (let gx = -Wd.HALF; gx < Wd.HALF; gx += cell) {
+    const x = gx + cell / 2, z = gz + cell / 2;
+    let c = null;
+    if (Wd.isDeck(x, z)) { const [ld] = Wd.laneDist(x, z); c = ld < Wd.LANE_HALF ? K.RAMPS.deck[4] : K.RAMPS.deck[1]; }
+    else if (Wd.inArena(x, z)) c = '#07090F';
+    if (!c) continue;
+    const p = toM(gx, gz); ctx.fillStyle = c; ctx.fillRect(p[0], p[1], ms * cell / (2 * Wd.HALF) + 0.5, ms * cell / (2 * Wd.HALF) + 0.5);
+  }
+  // bases
+  for (const [t, b] of [['blue', Wd.BLUE_BASE], ['red', Wd.RED_BASE]]) { const p = toM(b[0], b[1]); ctx.fillStyle = C.ink; U.poly(ctx, p[0], p[1], 15, 8, Math.PI / 8); ctx.fill(); ctx.fillStyle = U.team(t); U.poly(ctx, p[0], p[1], 12, 8, Math.PI / 8); ctx.fill(); }
+  // bastions
+  Wd.BASTIONS.forEach(([t, x, z], i) => {
+    const p = toM(x, z); const dead = (t === 'blue' && (i === 0 || i === 6)) || (t === 'red' && (i === 1 || i === 7 || i === 13 || i === 9));
+    ctx.fillStyle = C.ink; ctx.fillRect(p[0] - 5, p[1] - 5, 10, 10);
+    ctx.fillStyle = dead ? '#2B3140' : U.team(t); ctx.fillRect(p[0] - 3.5, p[1] - 3.5, 7, 7);
+  });
+  for (const o of Wd.OBJECTIVES) { const p = toM(o.x, o.z); ctx.fillStyle = C.ink; U.poly(ctx, p[0], p[1], 8, 4, 0); ctx.fill(); ctx.fillStyle = C.amber; U.poly(ctx, p[0], p[1], 6, 4, 0); ctx.fill(); }
+  // heroes
+  const heroes = [['lancer', 'blue', lancer.pos], ['bulwark', 'blue', bulwark.pos], ['warden', 'blue', warden.pos], ['mauler', 'blue', [-60, 0, -20]],
+    ['razor', 'red', razorE.pos], ['mauler', 'red', maulerE.pos], ['bulwark', 'red', bulwarkE.pos], ['lancer', 'red', [62, 0, 30]], ['warden', 'red', [58, 0, 40]]];
+  heroes.forEach(([k, t, p], i) => {
+    const q = toM(p[0], p[2]);
+    ctx.fillStyle = C.ink; U.poly(ctx, q[0], q[1], 8, 8, Math.PI / 8); ctx.fill();
+    ctx.fillStyle = U.team(t); U.poly(ctx, q[0], q[1], 6, 8, Math.PI / 8); ctx.fill();
+    if (i === 0) { ctx.strokeStyle = C.text; ctx.lineWidth = 2; U.poly(ctx, q[0], q[1], 9, 8, Math.PI / 8); ctx.stroke(); }
+  });
+  // camera footprint (trapezoid)
+  const corners = [[0, 0], [1920, 0], [1920, 1080], [0, 1080]].map(([sx, sy]) => {
+    // invert design px -> ground
+    const A = (sx - 960) / ppu, B = -(sy - 540) / ppu;
+    const r = cam.r, u = cam.u; const det = r[0] * u[2] - r[2] * u[0];
+    const dx = (A * u[2] - B * r[2]) / det, dz = (r[0] * B - u[0] * A) / det;
+    return toM(cam.target[0] + dx, cam.target[2] + dz);
+  });
+  ctx.strokeStyle = C.text; ctx.lineWidth = 1.5; ctx.beginPath(); corners.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke();
+  // ping
+  const pg = toM(-30, -30); ctx.strokeStyle = C.amberL; ctx.lineWidth = 2; U.poly(ctx, pg[0], pg[1], 11, 4, 0); ctx.stroke();
+  U.text(ctx, 'OVERCORE 1:30', mx + 4, my + ms - 6, { size: 10, color: C.amberL, outline: 3 });
+}
+// chat / ping line
+U.text(ctx, 'WARDEN (AI): SHIELDING BULWARK. HOLD THE BRIDGE.', 24, 880, { size: 12, color: C.blueL, outline: 4, track: 0.5 });
+U.text(ctx, 'OVERCORE SPAWNS IN 1:30', 24, 860, { size: 12, color: C.amberL, outline: 4, track: 0.5 });
+
+window.DONE = true;
+}, 50);
+</script></body></html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kincore hull roster</title></head>
+<body style="margin:0;background:#000">
+<canvas id="out"></canvas>
+<script src="engine.js"></script><script src="ships.js"></script><script src="ui.js"></script>
+<script>
+setTimeout(() => {
+const OUTW = 2560, OUTH = 1440, S = OUTW / 1920;
+const U = K.ui, C = U.C, S3 = K.ships, R = K.RAMPS;
+const out = document.getElementById('out');
+out.width = OUTW; out.height = OUTH;
+const ctx = out.getContext('2d');
+ctx.setTransform(S, 0, 0, S, 0, 0);
+
+// background: void + faint deck grid band at the bottom of each card
+ctx.fillStyle = K.PAL.void; ctx.fillRect(0, 0, 1920, 1080);
+ctx.strokeStyle = '#11151F'; ctx.lineWidth = 1;
+for (let x = 0; x < 1920; x += 32) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, 1080); ctx.stroke(); }
+for (let y = 0; y < 1080; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(1920, y + 0.5); ctx.stroke(); }
+
+// render a mesh into an offscreen canvas sized in design px, return canvas
+function shot(mesh, team, w, h, camOpt, extra = {}) {
+  const c = document.createElement('canvas');
+  const cam = K.camera(camOpt);
+  K.render(c, { W: Math.round(w * S), H: Math.round(h * S), SS: 3, cam, design: Math.round(w * S) / S, transparent: true, shadows: false,
+    objects: [{ mesh, team, pos: [0, 0, 0], yaw: extra.yaw || 0 }], outline: extra.outline, rim: extra.rim });
+  return c;
+}
+function paintShare(mesh) {
+  let tot = 0, paint = 0;
+  for (const f of mesh.faces) {
+    let a = 0; for (let i = 1; i < f.v.length - 1; i++) { const c = K.v.cross(K.v.sub(f.v[i], f.v[0]), K.v.sub(f.v[i + 1], f.v[0])); a += Math.hypot(c[0], c[1], c[2]) / 2; }
+    if (f.mat === 'glow' || f.mat === 'glowHot') continue;
+    tot += a; if (f.mat === 'paint') paint += a;
+  }
+  return paint / tot;
+}
+
+// header
+U.text(ctx, 'KINCORE', 48, 74, { size: 44, track: 6 });
+ctx.fillStyle = C.blue; ctx.fillRect(48, 88, 44, 5); ctx.fillStyle = C.red; ctx.fillRect(96, 88, 44, 5);
+U.text(ctx, 'HULL ROSTER  /  BLOCKFORGE STYLE', 300, 60, { size: 18, color: C.text });
+U.text(ctx, 'FIVE STARTER HULLS. EVERY SHAPE IS A BLOCK, CHAMFER BLOCK, WEDGE, OCTO-PRISM OR SPIKE. HULL IS NEUTRAL GUNMETAL; TEAM COLOUR LIVES IN PAINT, GLOW AND RIM ONLY.', 300, 84, { size: 11, color: C.sub, track: 0.6 });
+// team chips
+[['PLAYER / ALLY', C.blue, C.blueL], ['ENEMY', C.red, C.redL], ['NEUTRAL', C.amber, C.amberL]].forEach(([t, c, l], i) => {
+  const x = 1500 + i * 140;
+  ctx.fillStyle = C.ink; ctx.fillRect(x - 2, 52, 20, 20); ctx.fillStyle = c; ctx.fillRect(x, 54, 16, 16); ctx.fillStyle = l; ctx.fillRect(x, 54, 16, 5);
+  U.text(ctx, t, x + 24, 67, { size: 11, color: C.sub });
+});
+
+const roster = [
+  { k: 'bulwark', name: 'BULWARK', cls: 'LINE BATTLESHIP', role: 'TANK', st: [9, 9, 3, 5], ab: 'BROADSIDE', desc: 'BOTH TURRETS LOCK ONE TARGET AND FIRE THREE VOLLEYS. SLOW TO TURN, HARD TO SINK.' },
+  { k: 'lancer', name: 'LANCER', cls: 'RAIL FRIGATE', role: 'SNIPER', st: [4, 3, 5, 10], ab: 'RAIL SHOT', desc: 'CHARGES FOR 0.6 S, THEN PIERCES THE LANE. CRITS ON TARGETS ABOVE 50% HULL.' },
+  { k: 'razor', name: 'RAZOR', cls: 'BLADE INTERCEPTOR', role: 'ASSASSIN', st: [4, 4, 10, 2], ab: 'PHASE CUT', desc: 'DASHES THROUGH A TARGET, LEAVING A BLADE WAKE. RESETS ON A KILL.' },
+  { k: 'warden', name: 'WARDEN', cls: 'SHIELD CARRIER', role: 'SUPPORT', st: [6, 5, 5, 6], ab: 'HEX AEGIS', desc: 'PROJECTS A HEX SHIELD ON AN ALLY. FOUR POD DRONES REPAIR WHAT IT CANNOT BLOCK.' },
+  { k: 'mauler', name: 'MAULER', cls: 'SALVAGE BRAWLER', role: 'BRUISER', st: [8, 6, 6, 2], ab: 'WRECKING CLAW', desc: 'GRABS AND PULLS. EVERY CLAW HIT TEARS OFF SCRAP THE MAULER CAN SPEND MID-FIGHT.' },
+];
+const statN = ['HULL', 'ARMOR', 'SPEED', 'RANGE'];
+
+roster.forEach((r, i) => {
+  const x = 40 + i * 372, y = 128, w = 352, h = 920;
+  U.panel(ctx, x, y, w, h, { cut: 16, accent: C.blue, accentW: 90 });
+  // title row
+  U.text(ctx, String(i + 1).padStart(2, '0'), x + 20, y + 44, { size: 14, mono: true, color: C.dim });
+  U.text(ctx, r.name, x + 52, y + 46, { size: 30, track: 2.5 });
+  U.text(ctx, r.cls, x + 52, y + 68, { size: 11, color: C.sub });
+  // role tag
+  const tw = U.text(ctx, '', 0, 0, { size: 1 });
+  ctx.font = "700 11px 'Inter Display'"; const rw = ctx.measureText(r.role).width + 26;
+  U.panel(ctx, x + w - rw - 18, y + 26, rw, 24, { cut: 6, fill: R.blue[0], stroke: R.blue[2], shadow: false });
+  U.text(ctx, r.role, x + w - rw / 2 - 18, y + 42, { size: 11, align: 'center', color: C.blueL });
+
+  // stage: deck strip + shadow + hero render
+  const sy = y + 86, sh = 330;
+  ctx.fillStyle = '#0E121C'; ctx.fillRect(x + 14, sy, w - 28, sh);
+  // stage floor plates (flat, two tones)
+  for (let k = 0; k < 7; k++) { ctx.fillStyle = k % 2 ? '#121723' : '#151A26'; ctx.fillRect(x + 14 + k * ((w - 28) / 7), sy + sh - 70, (w - 28) / 7, 70); }
+  ctx.fillStyle = R.deck[4]; ctx.fillRect(x + 14, sy + sh - 72, w - 28, 2);
+  const mesh = S3[r.k]();
+  // hard octagon drop shadow
+  ctx.fillStyle = K.rgba(K.PAL.ink, 0.5); U.poly(ctx, x + w / 2 + 6, sy + sh - 52, 118, 8, Math.PI / 8, 0.28); ctx.fill();
+  const hero = shot(mesh, 'blue', w - 28, sh - 10, { yaw: -40, pitch: 32, scale: r.k === 'lancer' ? 33 : 38, target: [0, r.k === 'bulwark' ? 0.9 : 0.4, r.k === 'lancer' ? -0.9 : 0] }, {});
+  ctx.drawImage(hero, x + 14, sy - 6, w - 28, sh - 10);
+  // glow halo rule demo: none here (halos are in-game only)
+
+  // variant row: red variant + top-down read test
+  const vy = sy + sh + 16;
+  ctx.fillStyle = '#0E121C'; ctx.fillRect(x + 14, vy, 196, 132); ctx.fillRect(x + 220, vy, 118, 132);
+  const red = shot(S3[r.k](), 'red', 196, 132, { yaw: 140, pitch: 38, scale: 18, target: [0, 0.6, 0] });
+  ctx.drawImage(red, x + 14, vy, 196, 132);
+  U.text(ctx, 'ENEMY PAINT', x + 22, vy + 124, { size: 9, color: C.redL });
+  // 64px top-down silhouette
+  const td = shot(S3[r.k](), 'blue', 64, 64, { yaw: 0, pitch: 89.9, scale: r.k === 'razor' ? 9.5 : r.k === 'lancer' ? 8.2 : 9, target: [0, 0, r.k === 'lancer' ? -0.9 : 0] }, { outline: 1.4, rim: 1.4 });
+  ctx.fillStyle = K.RAMPS.deck[1]; ctx.fillRect(x + 247, vy + 22, 64, 64);
+  ctx.drawImage(td, x + 247, vy + 22, 64, 64);
+  ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.strokeRect(x + 246.5, vy + 21.5, 65, 65);
+  U.text(ctx, '64 PX READ', x + 279, vy + 110, { size: 9, align: 'center', color: C.sub });
+  U.text(ctx, 'TOP-DOWN', x + 279, vy + 124, { size: 9, align: 'center', color: C.dim });
+
+  // stats as 10-block bars
+  const by = vy + 160;
+  r.st.forEach((v, k) => {
+    const yy = by + k * 30;
+    U.text(ctx, statN[k], x + 22, yy + 12, { size: 11, color: C.sub });
+    for (let b = 0; b < 10; b++) {
+      const bx = x + 102 + b * 23;
+      ctx.fillStyle = C.ink; ctx.fillRect(bx - 1, yy - 1, 20, 16);
+      ctx.fillStyle = b < v ? C.blue : '#1A1F2C'; ctx.fillRect(bx, yy, 18, 14);
+      if (b < v) { ctx.fillStyle = C.blueL; ctx.fillRect(bx, yy, 18, 4); }
+    }
+  });
+  // signature ability
+  const ay = by + 132;
+  U.panel(ctx, x + 14, ay, w - 28, 112, { cut: 10, fill: '#121826', shadow: false });
+  const icon = { bulwark: 'boost', lancer: 'rail', razor: 'fold', warden: 'spike', mauler: 'overcharge' }[r.k];
+  ctx.fillStyle = R.blue[0]; ctx.fillRect(x + 26, ay + 14, 48, 48);
+  ctx.strokeStyle = R.blue[2]; ctx.lineWidth = 2; ctx.strokeRect(x + 27, ay + 15, 46, 46);
+  U.icons[icon](ctx, x + 30, ay + 18, 40, C.blueL);
+  U.text(ctx, 'SIGNATURE', x + 86, ay + 30, { size: 9, color: C.dim });
+  U.text(ctx, r.ab, x + 86, ay + 50, { size: 16, color: C.text });
+  // wrap description
+  ctx.font = "600 10px 'Inter Display'";
+  const words = r.desc.split(' '); let line = '', ly = ay + 80;
+  for (const wd of words) {
+    const t = line ? line + ' ' + wd : wd;
+    ctx.letterSpacing = '0.6px';
+    if (ctx.measureText(t).width > w - 56) { U.text(ctx, line, x + 26, ly, { size: 10, color: C.sub, weight: 600, track: 0.6 }); line = wd; ly += 15; }
+    else line = t;
+  }
+  U.text(ctx, line, x + 26, ly, { size: 10, color: C.sub, weight: 600, track: 0.6 });
+
+  // footer metrics (measured from the actual mesh)
+  const fy = y + h - 22;
+  ctx.fillStyle = C.border; ctx.fillRect(x + 14, fy - 22, w - 28, 1);
+  U.text(ctx, 'PRIMITIVES', x + 22, fy, { size: 9, color: C.dim });
+  U.text(ctx, String(mesh.prims), x + 96, fy, { size: 12, mono: true });
+  U.text(ctx, 'PAINT', x + 150, fy, { size: 9, color: C.dim });
+  const ps = Math.round(paintShare(mesh) * 100);
+  U.text(ctx, ps + '%', x + 192, fy, { size: 12, mono: true, color: ps <= 25 ? C.text : C.redL });
+  U.text(ctx, 'MAX 25%', x + w - 22, fy, { size: 9, color: C.dim, align: 'right' });
+});
+
+window.DONE = true;
+}, 50);
+</script></body></html>
