@@ -18,9 +18,9 @@ So this doc has two layers:
 | **Jam build** | The playable thing we make in the next few days | Building now |
 | **Long-term vision** | Everything else: roguelite meta, hub, story, crew, heat tiers, full 5v5 map, item shop | Kept for later. Nothing here blocks the jam |
 
-### Jam build 🟡 (exact scope pending Noah's answer)
+### Jam build
 
-Working assumption until Noah confirms: **one lane, 3v3.**
+✅ Decided (Noah, 2026-11-28): **a one-lane 3v3 brawl.** The specifics in the table (hulls, bastion count, match length) are 🟡 proposals within that scope.
 
 | In | Out (vision only) |
 |---|---|
