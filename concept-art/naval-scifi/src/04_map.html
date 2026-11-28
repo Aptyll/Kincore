@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="sheet.css">
+<script src="kit.js"></script><script src="boot.js"></script>
+<style>
+.side{position:absolute;left:1060px;top:168px;width:796px;}
+.side h2{font-family:'Chakra Petch';font-weight:700;font-size:15px;letter-spacing:4px;color:var(--muted);margin:0 0 10px;border-bottom:1px solid var(--panel-edge);padding-bottom:6px}
+.lede{font-size:21px;line-height:1.35;color:var(--text);margin:0 0 26px;max-width:760px}
+.lede b{color:var(--white);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;row-gap:0}
+.leg{display:flex;align-items:center;gap:14px;height:46px;border-bottom:1px solid rgba(42,59,80,.5)}
+.leg .ic{width:40px;height:40px;flex:none}
+.leg .t{font-family:'Chakra Petch';font-weight:600;font-size:15px;letter-spacing:2px;color:var(--white)}
+.leg .d{font-size:16px;color:var(--muted);line-height:1.1}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:30px;border-top:1px solid var(--panel-edge);border-bottom:1px solid var(--panel-edge)}
+.facts div{padding:14px 0 12px;border-right:1px solid rgba(42,59,80,.6);padding-left:16px}
+.facts div:last-child{border-right:none}
+.facts b{display:block;font-family:'Chakra Petch';font-size:34px;font-weight:700;color:var(--white);line-height:1}
+.facts span{font-family:'Chakra Petch';font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:600}
+.flow{margin-top:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.flow div{background:rgba(11,18,28,.85);border:1px solid var(--panel-edge);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:12px 14px 14px}
+.flow i{font-style:normal;font-family:'Chakra Petch';font-weight:700;font-size:12px;letter-spacing:2px;color:var(--amber)}
+.flow p{margin:4px 0 0;font-size:16px;line-height:1.25;color:var(--text)}
+</style></head>
+<body>
+<canvas id="world"></canvas>
+<div class="hdr">
+  <div><div class="eyebrow">KINCORE · NAVAL LINE</div><div class="title">MERIDIAN STRAIT</div></div>
+  <div class="meta">SHEET 04 / 05<br><span>5v5 battle chart · 3 shipping lanes · 180° rotational symmetry</span></div>
+</div>
+<div class="side">
+  <p class="lede">The map is presented as a <b>navigation chart</b>: lanes are charted shipping routes, asteroid shoals are drawn with <b>gravity contours</b> like seabed depth lines, and the Rift Current cuts the strait in two. The same chart, simplified, is the in-game minimap.</p>
+  <h2>CHART LEGEND</h2>
+  <div class="grid2" id="legend"></div>
+  <div class="facts">
+    <div><b>5v5</b><span>RED VS BLUE</span></div>
+    <div><b>3</b><span>SHIPPING LANES</span></div>
+    <div><b>8</b><span>BATTERIES / TEAM</span></div>
+    <div><b>2</b><span>STRAIT OBJECTIVES</span></div>
+  </div>
+  <div class="flow">
+    <div><i>00:00 · DEPLOY</i><p>Escort convoys launch from each Citadel every 30 s and push all three lanes.</p></div>
+    <div><i>06:00 · LIGHTHOUSE</i><p>Capture to reveal the enemy half of the strait for 90 s and extend battery range.</p></div>
+    <div><i>15:00 · DERELICT</i><p>Boarding the dreadnought hulk awards a Salvage Core and an escort battleship.</p></div>
+  </div>
+</div>
+<script>
+const LEG = [
+  ['citadel','CITADEL','Team base and drydock. Destroy to win.'],
+  ['battery','BATTERY','Fixed gun platform. 3 per lane.'],
+  ['lane','SHIPPING LANE','Escort convoys travel these routes.'],
+  ['river','RIFT CURRENT','Fast water: +20% speed downstream.'],
+  ['shoal','ASTEROID SHOAL','Blocks movement and line of sight.'],
+  ['contour','GRAVITY CONTOUR','Each ring is a 10% slow step.'],
+  ['camp','SALVAGE WRECK','Neutral camp, drops alloy.'],
+  ['obj','OBJECTIVE','Lighthouse (L) and Derelict (D).'],
+];
+const lg = document.getElementById('legend');
+LEG.forEach(([k,t,d]) => lg.insertAdjacentHTML('beforeend', `<div class="leg"><canvas class="ic" data-k="${k}" width="80" height="80"></canvas><div><div class="t">${t}</div><div class="d">${d}</div></div></div>`));
+
+function legendIcon(c, k) {
+  const x = c.getContext('2d'); x.scale(2,2); const m = 20;
+  if (k==='citadel') { x.fillStyle=PAL.blueDeep; path(x, chamferRect(m,m,26,26,8)); x.fill(); x.strokeStyle=PAL.blue; x.lineWidth=2; x.stroke(); x.fillStyle=PAL.blue; path(x, chamferRect(m,m,10,10,3)); x.fill(); }
+  if (k==='battery') { [[12,PAL.blue,0],[28,PAL.red,1]].forEach(([cx,col,dead])=>{ x.fillStyle=col; x.strokeStyle=mix(col,'#FFFFFF',.4); x.lineWidth=1; path(x, chamferRect(cx,m,12,12,3)); if(!dead){x.fill();} x.stroke(); if(!dead){x.fillStyle=PAL.void; x.fillRect(cx-1.5,m-1.5,3,3);} }); }
+  if (k==='lane') { x.fillStyle=rgba(PAL.h4,.45); x.fillRect(0,12,40,16); x.fillStyle='#0C1622'; x.fillRect(0,13,40,14); x.fillStyle=rgba(PAL.h2,.25); x.fillRect(0,13,40,14); x.strokeStyle=rgba(PAL.white,.4); x.setLineDash([5,4]); x.beginPath(); x.moveTo(0,20.5); x.lineTo(40,20.5); x.stroke(); }
+  if (k==='river') { x.fillStyle=rgba('#173452',.8); x.fillRect(0,10,40,20); x.strokeStyle=rgba(PAL.blueGlow,.45); x.lineWidth=1.2; [10,24].forEach(a=>{x.beginPath(); x.moveTo(a,16); x.lineTo(a+6,20); x.lineTo(a,24); x.stroke();}); }
+  if (k==='shoal') { drawRock(x, 16, 21, 10, 7); drawRock(x, 30, 14, 5, 9); drawRock(x, 31, 29, 4, 4); }
+  if (k==='contour') { x.strokeStyle=rgba(PAL.h4,.5); x.lineWidth=1; [6,11,16].forEach((r,i)=>{ x.setLineDash(i===2?[3,2]:[]); x.beginPath(); x.ellipse(m,m,r*1.1,r*.8,0.3,0,7); x.stroke(); }); }
+  if (k==='camp') { x.fillStyle=PAL.amberDeep; x.strokeStyle=PAL.amber; x.beginPath(); x.moveTo(m,m-8); x.lineTo(m+8,m); x.lineTo(m,m+8); x.lineTo(m-8,m); x.closePath(); x.fill(); x.stroke(); }
+  if (k==='obj') { glowDot(x,m,m,20,PAL.amber,.3); x.fillStyle='#1A1408'; path(x, chamferRect(m,m,24,24,7)); x.fill(); x.strokeStyle=PAL.amber; x.lineWidth=1.6; x.stroke(); x.fillStyle=PAL.amber; x.font="700 13px 'Chakra Petch'"; x.textAlign='center'; x.textBaseline='middle'; x.fillText('L',m,m+.5); }
+}
+
+boot(ctx => {
+  drawSpace(ctx, 1920, 1080, { seed: 9, dust: 3 });
+  document.querySelectorAll('canvas.ic').forEach(c => legendIcon(c, c.dataset.k));
+  const X = 120, Y = 164, S = 860;
+  // chart frame with neat line and graduated border
+  ctx.fillStyle = '#060B12'; ctx.fillRect(X - 40, Y - 30, S + 70, S + 60);
+  drawChart(ctx, X, Y, S, { mode: 'full' });
+  ctx.strokeStyle = rgba(PAL.h4, 0.7); ctx.lineWidth = 1; ctx.strokeRect(X - 0.5, Y - 0.5, S + 1, S + 1);
+  ctx.strokeStyle = rgba(PAL.h4, 0.35); ctx.strokeRect(X - 14.5, Y - 14.5, S + 29, S + 29);
+  for (let i = 0; i <= 50; i++) { // alternating graduation bars like a chart border
+    const t = i / 50 * S; if (i < 50) { ctx.fillStyle = i % 2 ? rgba(PAL.h4, 0.55) : '#060B12'; ctx.fillRect(X + t, Y - 14, S / 50, 6); ctx.fillRect(X + t, Y + S + 8, S / 50, 6); ctx.fillRect(X - 14, Y + t, 6, S / 50); ctx.fillRect(X + S + 8, Y + t, 6, S / 50); }
+  }
+  ctx.fillStyle = rgba(PAL.muted, 0.9); ctx.font = "600 11px 'Chakra Petch'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < 10; i++) { ctx.fillText('ABCDEFGHIJ'[i], X + (i + 0.5) * S / 10, Y - 23); ctx.fillText(String(i + 1), X - 25, Y + (i + 0.5) * S / 10); }
+  const k = S / 1000, P = p => [X + p[0] * k, Y + p[1] * k];
+  // soundings (gravity depth) in open water
+  const R = rng(44); ctx.font = "500 11px 'Barlow Condensed'"; ctx.fillStyle = rgba(PAL.muted, 0.45);
+  for (let i = 0; i < 70; i++) { const x = 40 + R() * 920, y = 40 + R() * 920; const f = shoalField(x, y); if (f > 0.1 || Math.abs(x - y) < 60) continue;
+    let nearLane = false; MAP.lanes.forEach(l => l.forEach(p => { if (Math.hypot(p[0] - x, p[1] - y) < 70) nearLane = true; })); if (nearLane) continue;
+    ctx.fillText(String(Math.round(20 + (1 - f) * 60 + R() * 10)), ...P([x, y])); }
+  // a few units in play to show scale
+  // labels
+  const label = (txt, p, a, col, size = 12, sp = 4) => { ctx.save(); ctx.translate(...P(p)); ctx.rotate(a); ctx.font = `700 ${size}px 'Chakra Petch'`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.letterSpacing = sp + 'px'; ctx.fillText(txt, 0, 0); ctx.restore(); };
+  label('NORTH PASSAGE', [460, 78], 0, rgba(PAL.white, 0.7));
+  label('SOUTH PASSAGE', [540, 930], 0, rgba(PAL.white, 0.7));
+  label('MERIDIAN', [455, 505], -Math.PI / 4, rgba(PAL.white, 0.7));
+  label('RIFT CURRENT', [215, 245], Math.PI / 4, rgba(PAL.blueGlow, 0.55), 11);
+  label('RIFT CURRENT', [785, 755], Math.PI / 4, rgba(PAL.blueGlow, 0.55), 11);
+  label('LIGHTHOUSE', [318, 362], 0, rgba(PAL.amber, 0.9), 11, 3);
+  label('DERELICT', [682, 638], 0, rgba(PAL.amber, 0.9), 11, 3);
+  label('BLUE CITADEL', [110, 948], 0, PAL.blueGlow, 11, 3);
+  label('RED CITADEL', [890, 52], 0, PAL.redGlow, 11, 3);
+  // compass rose (bottom-right open water)
+  const [cx, cy] = P([52, 52]); const cr = 34;
+  ctx.strokeStyle = rgba(PAL.h4, 0.5); ctx.lineWidth = 1; [cr, cr * 0.78].forEach(r => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); });
+  for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, l = i % 9 === 0 ? 7 : 3; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * cr, cy + Math.sin(a) * cr); ctx.lineTo(cx + Math.cos(a) * (cr - l), cy + Math.sin(a) * (cr - l)); ctx.stroke(); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+    ctx.fillStyle = rgba(PAL.h5, 0.85); path(ctx, [[0, -cr * 0.95], [cr * 0.12, -cr * 0.12], [0, 0]]); ctx.fill(); ctx.fillStyle = rgba(PAL.h3, 0.9); path(ctx, [[0, -cr * 0.95], [-cr * 0.12, -cr * 0.12], [0, 0]]); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = PAL.white; ctx.font = "700 11px 'Chakra Petch'"; ctx.textAlign = 'center'; ctx.fillText('N', cx, cy - cr - 9);
+  // scale bar
+  const sx = X + 18, sy = Y + S - 22; ctx.fillStyle = rgba(PAL.muted, 0.9); ctx.font = "600 10px 'Chakra Petch'"; ctx.textAlign = 'left'; ctx.letterSpacing = '2px'; ctx.fillText('0', sx - 3, sy - 9); ctx.fillText('2 000 M', sx + 100 * k * 2 - 10, sy - 9);
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? rgba(PAL.h5, 0.8) : '#060B12'; ctx.fillRect(sx + i * 50 * k, sy, 50 * k, 5); } ctx.strokeStyle = rgba(PAL.h5, 0.8); ctx.strokeRect(sx + 0.5, sy + 0.5, 200 * k, 5);
+  ctx.letterSpacing = '0px';
+});
+</script></body></html>

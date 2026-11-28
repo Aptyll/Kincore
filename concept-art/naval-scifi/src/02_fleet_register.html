@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="sheet.css">
+<script src="kit.js"></script><script src="boot.js"></script></head>
+<body>
+<canvas id="world"></canvas>
+<div class="hdr">
+  <div><div class="eyebrow">KINCORE · NAVAL LINE</div><div class="title">FLEET REGISTER</div></div>
+  <div class="meta">SHEET 02 / 05<br><span>All hulls drawn at one scale · light 315° · team: Blue</span></div>
+</div>
+<div id="cols"></div>
+<script>
+const ORDER = ['kestrel','warden','bastion','longbow','aegis'];
+const X = [216, 588, 960, 1332, 1704];
+const S = 2.3, BASE = 664;
+const cols = document.getElementById('cols');
+ORDER.forEach((k,i) => {
+  const sp = SHIPS[k];
+  const st = sp.stats;
+  const bar = (lbl,v) => `<div class="stat"><span>${lbl}</span><i>${[1,2,3,4,5].map(n=>`<b class="${n<=v?'on':''}"></b>`).join('')}</i></div>`;
+  cols.insertAdjacentHTML('beforeend', `<div class="col" style="left:${X[i]-160}px">
+    <div class="code chakra">${sp.code}-0${i+3}</div>
+    <div class="name chakra">${sp.name}</div>
+    <div class="cls">${sp.cls} <em>/</em> ${sp.role}</div>
+    ${bar('ARMOR',st.armor)}${bar('SPEED',st.speed)}${bar('RANGE',st.range)}${bar('FIREPOWER',st.firepower)}
+    <div class="tests"><div><label>48 PX SILHOUETTE</label></div><div><label>RED · PLAY SCALE</label></div></div>
+  </div>`);
+});
+boot(ctx => {
+  drawSpace(ctx, 1920, 1080, { seed: 5, dust: 4 });
+  drawGrid(ctx, 1920, 1080, { cell: 48, major: 4, alpha: 0.55 });
+  ORDER.forEach((k,i) => {
+    const sp = SHIPS[k]; const stern = sp.hull[sp.hull.length-1][1] + (sp.engines ? sp.engines.h*0.5 : 0);
+    // scale ruler: length tick marks beside each hull
+    const top = BASE - (stern + sp.L/2 + 8) * S;
+    ctx.strokeStyle = rgba(PAL.muted, 0.5); ctx.lineWidth = 1;
+    const rx = X[i] - 112;
+    ctx.beginPath(); ctx.moveTo(rx+0.5, top); ctx.lineTo(rx+0.5, BASE); ctx.stroke();
+    for (let y = BASE, n=0; y >= top; y -= 10*S, n++) { ctx.beginPath(); ctx.moveTo(rx - (n%5?3:7), Math.round(y)+0.5); ctx.lineTo(rx+0.5, Math.round(y)+0.5); ctx.stroke(); }
+    ctx.fillStyle = rgba(PAL.muted, 0.8); ctx.font = "500 12px 'Chakra Petch'"; ctx.textAlign='right'; ctx.fillText(`${sp.L} m`, rx-10, top+4);
+    drawShip(ctx, sp, { x: X[i], y: BASE - stern * S, angle: 0, scale: S, team: 'blue', number: String(i+3).padStart(2,'0'), plume: 0.12 });
+    // 48 px silhouette test
+    drawSilhouette(ctx, sp, X[i] - 82, 990, Math.PI/2, 48, PAL.h5);
+    // red, at in-game scale, heading east
+    drawShip(ctx, sp, { x: X[i] + 78, y: 990, angle: Math.PI/2, scale: 0.62, team: 'red', number: '', plume: 0.6 });
+  });
+});
+</script></body></html>

@@ -1,0 +1,20 @@
+@font-face{font-family:'Chakra Petch';font-weight:500;src:url(fonts/ChakraPetch-500.woff2) format('woff2');}
+@font-face{font-family:'Chakra Petch';font-weight:600;src:url(fonts/ChakraPetch-600.woff2) format('woff2');}
+@font-face{font-family:'Chakra Petch';font-weight:700;src:url(fonts/ChakraPetch-700.woff2) format('woff2');}
+@font-face{font-family:'Barlow Condensed';font-weight:500;src:url(fonts/BarlowCondensed-500.woff2) format('woff2');}
+@font-face{font-family:'Barlow Condensed';font-weight:600;src:url(fonts/BarlowCondensed-600.woff2) format('woff2');}
+@font-face{font-family:'Barlow Condensed';font-weight:700;src:url(fonts/BarlowCondensed-700.woff2) format('woff2');}
+:root{
+  --void:#05080D; --deep:#0A111C; --plot:#0F1A28; --grid:#16243A; --grid-major:#22374F;
+  --h0:#141A22; --h1:#2C3642; --h2:#424E5C; --h3:#5D6A7A; --h4:#8794A4; --h5:#CAD3DD;
+  --rock0:#1A1817; --rock1:#2B2725; --rock2:#433D39; --rock3:#625A53;
+  --blue-deep:#12407A; --blue:#2F8CFF; --blue-glow:#8CC8FF;
+  --red-deep:#7A1A16; --red:#FF4B3A; --red-glow:#FFB09E;
+  --amber:#F2B23A; --amber-deep:#8A5A12;
+  --white:#EEF3F8; --window:#CFE6FF; --hp:#5BD48A; --cap:#5EC8E5;
+  --panel:#0B121C; --panel-edge:#2A3B50; --text:#E6EDF5; --muted:#7F92A8;
+}
+html,body{margin:0;padding:0;background:var(--void);}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;font-family:'Barlow Condensed',sans-serif;color:var(--text);}
+canvas#world{position:absolute;left:0;top:0;width:1920px;height:1080px;}
+.chakra{font-family:'Chakra Petch',sans-serif;}

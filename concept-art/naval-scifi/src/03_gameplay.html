@@ -1,0 +1,165 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="hud.css">
+<script src="kit.js"></script><script src="boot.js"></script></head>
+<body>
+<canvas id="world"></canvas>
+
+<div class="pnl econ">
+  <div><span class="lbl">SALVAGE</span><span class="num" style="color:var(--amber)">2,450</span></div>
+  <div><span class="lbl">K / S / A</span><span class="num">4 / 1 / 7</span></div>
+  <div><span class="lbl">ESCORTS</span><span class="num">86</span></div>
+</div>
+
+<div class="pnl score">
+  <div class="t b"><div><div class="tag" style="color:var(--blue-glow)">BLUE</div><div class="bat"><i></i><i></i><i></i><i></i><i></i><i></i><i class="x"></i><i class="x"></i></div></div><span class="k">12</span></div>
+  <div class="clock"><div class="num">14:32</div><div class="lbl" style="font-size:9px">DERELICT 00:28</div></div>
+  <div class="t r"><span class="k">9</span><div><div class="tag" style="color:var(--red-glow);text-align:right">RED</div><div class="bat"><i class="x"></i><i class="x"></i><i class="x"></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+</div>
+
+<div class="feed" id="feed"></div>
+<div class="fleet" id="fleet"></div>
+
+<div class="pnl tip">
+  <div class="h"><b>BROADSIDE</b><span class="lbl">W · 14 S · <span style="color:var(--cap)">80 CAP</span></span></div>
+  <p>Trains every turret to one beam. For <em>4 s</em> your guns fire <em>40% faster</em> and shells pierce shields. Speed is halved while firing.</p>
+  <div class="st"><span class="lbl">DAMAGE <span class="num" style="font-size:12px">6 × 220</span></span><span class="lbl">ARC <span class="num" style="font-size:12px">90°</span></span><span class="lbl">RANGE <span class="num" style="font-size:12px">640</span></span></div>
+</div>
+
+<div class="pnl deck">
+  <div class="port"><canvas id="portrait" width="236" height="236"></canvas><div class="xp"><i></i></div><div class="lv">11</div></div>
+  <div class="mid">
+    <div class="namebar"><div class="nm">BASTION<em>BB-05 · VANGUARD</em></div><div class="lbl">ARMOR <span class="num" style="font-size:12px">184</span> &nbsp; SPD <span class="num" style="font-size:12px">310</span></div></div>
+    <div class="bar"><div class="f" style="width:71.25%"></div><div class="sh" style="left:71.25%;width:7%"></div><div class="ticks"></div><div class="v">3,420 + 340 / 4,800</div></div>
+    <div class="bar cap"><div class="f" style="width:58%"></div></div>
+    <div class="abil">
+      <div class="ab ready"><span class="key">Q</span><svg viewBox="0 0 24 24"><path d="M6 20V8M12 20V5M18 20V8M3 11l3-3 3 3M9 8l3-3 3 3M15 11l3-3 3 3"/></svg><span class="cost">60</span></div>
+      <div class="ab ready hover"><span class="key">W</span><svg viewBox="0 0 24 24"><path d="M12 3l3 4v12h-6V7z M9 12H3M6 9l-3 3 3 3M15 12h6M18 9l3 3-3 3"/></svg><span class="cost">80</span></div>
+      <div class="ab cd"><span class="key">E</span><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z M8 12l4 3 4-3"/></svg><div class="sweep"></div><div class="cdn">7</div></div>
+      <div class="ab ult"><span class="key">R</span><svg viewBox="0 0 24 24"><path d="M12 7v14M8 10h8M5 14c0 4 3 7 7 7s7-3 7-7M3 16l2-2 2 2M17 16l2-2 2 2"/><path d="M12 3a2 2 0 1 0 0.01 0"/></svg><span class="cost">120</span></div>
+      <div class="sep"></div>
+      <div class="ab small ready" style="align-self:flex-end"><span class="key">D</span><svg viewBox="0 0 24 24"><path d="M14 4a5 5 0 0 0-5 6l-6 6 3 3 6-6a5 5 0 0 0 6-5l-3 2-2-1-1-2z"/></svg></div>
+      <div class="ab small cd" style="align-self:flex-end"><span class="key">F</span><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg><div class="sweep" style="background:conic-gradient(rgba(5,8,13,.78) 0 35%,transparent 35% 100%)"></div><div class="cdn" style="font-size:15px">22</div></div>
+    </div>
+  </div>
+  <div class="mods">
+    <div class="mod rare"><svg viewBox="0 0 24 24"><path d="M9 21V9l3-5 3 5v12zM9 15h6"/></svg><span class="t">III</span></div>
+    <div class="mod"><svg viewBox="0 0 24 24"><path d="M4 6h16v8l-8 6-8-6zM4 10h16"/></svg><span class="t">II</span></div>
+    <div class="mod"><svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M12 8a4 4 0 1 0 .01 0"/></svg><span class="t">II</span></div>
+    <div class="mod"><svg viewBox="0 0 24 24"><path d="M5 9h10l4 3-4 3H5zM8 9v6M3 12h2"/></svg><span class="t">I</span></div>
+    <div class="mod"><svg viewBox="0 0 24 24"><path d="M12 20V10M12 10a6 6 0 0 1 6-6M12 10a6 6 0 0 0-6-6M8 20h8"/></svg><span class="t">I</span></div>
+    <div class="mod empty"></div>
+  </div>
+</div>
+
+<div class="pnl mm"><canvas id="mini" width="564" height="564"></canvas></div>
+
+<script>
+// ---- feed + fleet
+const glyph = c => ({kestrel:'M2 7h14l4-3v6l-4-3', bastion:'M1 7h16l4-2v4l-4-2', aegis:'M2 4h16v6H2z', longbow:'M0 7h21M4 4h10v6H4z', warden:'M2 7h15l3-2v4l-3-2'}[c]);
+const fsvg = (c, col) => `<svg viewBox="0 0 22 14"><path d="${glyph(c)}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`;
+document.getElementById('feed').innerHTML = [
+  ['b','Vex','kestrel','Morrow','aegis',''],
+  ['r','Calder','longbow','Ostrander','warden','RAIL · 1,920'],
+  ['b','You','bastion','Escort ×3','warden','BROADSIDE'],
+].map(([t,a,ac,b,bc,n]) => `<div class="row ${t}">${n?`<span class="note">${n}</span>`:''}<span class="${t}n">${a}</span>${fsvg(ac, t==='b'?'#8CC8FF':'#FFB09E')}<span style="color:var(--muted);font-size:12px">▸</span>${fsvg(bc, t==='b'?'#FFB09E':'#8CC8FF')}<span class="${t==='b'?'r':'b'}n">${b}</span></div>`).join('');
+const mates = [['Vex','kestrel','KESTREL',9,0.62],['Halyard','aegis','AEGIS',10,0.88],['Ostrander','warden','WARDEN',9,0,'14'],['Pell','longbow','LONGBOW',8,0.41]];
+document.getElementById('fleet').innerHTML = mates.map(([n,k,c,l,hp,rs]) => `<div class="pnl mate ${rs?'dead':''}"><canvas data-k="${k}" width="72" height="72"></canvas><div><div class="n">${n}</div><div class="c">${c}</div></div><span class="lv">${l}</span>${rs?`<span class="rs">RESPAWN ${rs}s</span>`:`<div class="hp"><i style="width:${hp*100}%"></i></div>`}</div>`).join('');
+
+// ---- world layout along the mid lane
+const D = { x: 0.911, y: -0.413 }, N = { x: 0.413, y: 0.911 };
+const K = 1.35, C0 = { x: 840, y: 560 };
+const Lp = (u, v) => ({ x: C0.x + K * (D.x * (u - 1000) + N.x * v), y: C0.y + K * (D.y * (u - 1000) + N.y * v) });
+const HEAD_E = Math.atan2(D.x, -D.y), HEAD_W = HEAD_E + Math.PI;
+
+boot(ctx => {
+  drawSpace(ctx, 1920, 1080, { seed: 21, dust: 5, tints: [{ x: -200, y: 1200, r: 1300, c: PAL.blue, a: 0.07 }, { x: 2100, y: -150, r: 1300, c: PAL.red, a: 0.08 }] });
+  drawGrid(ctx, 1920, 1080, { cell: 64, major: 4, ox: 20, oy: 12, alpha: 0.9 });
+  // lane band + buoys
+  ctx.save(); const a0 = Lp(-200, 0), a1 = Lp(2600, 0);
+  ctx.strokeStyle = rgba(PAL.h2, 0.10); ctx.lineWidth = 470 * K; ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke();
+  ctx.strokeStyle = rgba(PAL.white, 0.06); ctx.lineWidth = 1.5; ctx.setLineDash([18, 14]); ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.restore();
+  for (let u = -400; u < 2400; u += 100) [-235, 235].forEach((v, i) => { const p = Lp(u + (i ? 60 : 0), v); if (p.x > -10 && p.x < 1930 && p.y > -10 && p.y < 1090) drawBuoy(ctx, p.x, p.y, (Math.round(u / 100) + i) % 3 !== 0); });
+  // shoals framing the lane
+  [[330, 420, 40, 3], [60, 470, 26, 4], [300, 190, 30, 5], [420, 90, 20, 6], [235, 410, 14, 7], [60, 210, 18, 8], [880, 120, 22, 9], [960, 60, 14, 10], [1300, 830, 40, 11], [1180, 880, 22, 12], [1430, 760, 16, 13], [1720, 980, 30, 14], [560, 960, 18, 15], [1840, 560, 26, 16], [1760, 470, 12, 17]]
+    .forEach(([x, y, r, s]) => drawRock(ctx, x, y, r, s));
+
+  // enemy battery range (drawn under units)
+  const bat = { x: 1690, y: 250 }; drawRangeRing(ctx, bat.x, bat.y, 430, PAL.red, 0.28);
+
+  const me = Lp(1000, 20), war = Lp(1400, -20), lb = Lp(1700, 200), kes = Lp(1040, -165), aeg = Lp(560, -40);
+  const dest = Lp(1170, 70);
+  // enemy rail telegraph aimed at the player
+  drawTelegraph(ctx, lb.x - 60, lb.y + 4, me.x + 40, me.y - 6, 30, PAL.red, 0.62);
+
+  // path + move marker
+  drawPath(ctx, [[me.x + 40, me.y - 4], [dest.x, dest.y]]); drawMoveMarker(ctx, dest.x, dest.y, 0.4);
+
+  // escorts
+  const bEsc = [[820, -50], [780, 40], [860, 95]].map(([u, v]) => Lp(u, v));
+  const rEsc = [[1255, -40], [1300, 50], [1230, 110]].map(([u, v]) => Lp(u, v));
+  bEsc.forEach((p, i) => drawShip(ctx, SHIPS.escort, { x: p.x, y: p.y, angle: HEAD_E + (i - 1) * 0.06, scale: 0.8, team: 'blue', aim: rEsc[i], plume: 0.8 }));
+  rEsc.forEach((p, i) => { if (i === 2) return; drawShip(ctx, SHIPS.escort, { x: p.x, y: p.y, angle: HEAD_W + (i - 1) * 0.05, scale: 0.8, team: 'red', aim: bEsc[i], plume: 0.8 }); });
+  // a red escort breaking up
+  drawDebris(ctx, rEsc[2].x, rEsc[2].y, 10, 20, 5); drawExplosion(ctx, rEsc[2].x, rEsc[2].y, 12, 3);
+
+  // ships
+  drawShip(ctx, SHIPS.aegis, { x: aeg.x, y: aeg.y, angle: HEAD_E - 0.05, scale: 0.86, team: 'blue', number: '07', plume: 0.7 });
+  drawShip(ctx, SHIPS.kestrel, { x: kes.x, y: kes.y, angle: HEAD_E + 0.12, scale: 0.86, team: 'blue', number: '03', aim: rEsc[0], plume: 1 });
+  drawShip(ctx, SHIPS.longbow, { x: lb.x, y: lb.y, angle: Math.atan2(me.x - lb.x, -(me.y - lb.y)) , scale: 0.86, team: 'red', number: '06', plume: 0.2 });
+  drawShip(ctx, SHIPS.warden, { x: war.x, y: war.y, angle: HEAD_W + 0.25, scale: 0.86, team: 'red', number: '04', aim: me, plume: 0.6 });
+  drawShip(ctx, SHIPS.bastion, { x: me.x, y: me.y, angle: Math.atan2(dest.x - me.x, -(dest.y - me.y)) - 0.18, scale: 0.86, team: 'blue', number: '05', aim: war, plume: 0.9 });
+
+  // battery (partially on-screen, top right)
+  drawBattery(ctx, bat.x, bat.y, 'red', { scale: 1.15, aim: kes });
+
+  // drones from the Aegis heading for the Warden
+  [[880, -120, 0], [920, -95, 1], [905, -150, 2], [1200, -150, 3]].forEach(([u, v]) => { const p = Lp(u, v); drawDrone(ctx, p.x, p.y, Math.atan2(war.x - p.x, -(war.y - p.y)), 6.5, 0, 1, TEAM.blue, true); });
+
+  // combat FX: player shells inbound to the Warden, shield arc, damage numbers
+  const toW = (t, off) => ({ x: me.x + (war.x - me.x) * t + off * N.x, y: me.y + (war.y - me.y) * t + off * N.y });
+  [[0.42, -6], [0.5, 4], [0.58, -2], [0.83, 6], [0.88, -4]].forEach(([t, o]) => { const a = toW(t - 0.07, o), b = toW(t, o); drawTracer(ctx, a.x, a.y, b.x, b.y, PAL.blueGlow, 1.6); });
+  drawShieldHit(ctx, war.x, war.y, 96, Math.atan2(me.y - war.y, me.x - war.x), PAL.redGlow);
+  drawImpact(ctx, war.x - 30, war.y + 26, 7, PAL.amber, 9);
+  // escorts trading fire
+  bEsc.forEach((p, i) => { const q = rEsc[i]; const a = { x: p.x + (q.x - p.x) * 0.55, y: p.y + (q.y - p.y) * 0.55 }, b = { x: p.x + (q.x - p.x) * 0.66, y: p.y + (q.y - p.y) * 0.66 }; drawTracer(ctx, a.x, a.y, b.x, b.y, PAL.blueGlow, 1); });
+  rEsc.slice(0, 2).forEach((p, i) => { const q = bEsc[i]; const a = { x: p.x + (q.x - p.x) * 0.3, y: p.y + (q.y - p.y) * 0.3 }, b = { x: p.x + (q.x - p.x) * 0.4, y: p.y + (q.y - p.y) * 0.4 }; drawTracer(ctx, a.x, a.y, b.x, b.y, PAL.redGlow, 1); });
+  drawImpact(ctx, bEsc[1].x + 10, bEsc[1].y - 6, 4, PAL.redGlow, 4);
+  // Warden returns fire at the player
+  [[0.3, 3], [0.36, -5]].forEach(([t, o]) => { const a = { x: war.x + (me.x - war.x) * (t - 0.06), y: war.y + (me.y - war.y) * (t - 0.06) + o }, b = { x: war.x + (me.x - war.x) * t, y: war.y + (me.y - war.y) * t + o }; drawTracer(ctx, a.x, a.y, b.x, b.y, PAL.redGlow, 1.6); });
+  // Kestrel torpedoes
+  [[1160, -100], [1175, -80]].forEach(([u, v]) => { const p = Lp(u, v); drawTorpedo(ctx, p.x, p.y, HEAD_E + 0.35, 'blue'); });
+  // battery shot at the Kestrel
+  { const a = { x: bat.x + (kes.x - bat.x) * 0.55, y: bat.y + (kes.y - bat.y) * 0.55 }, b = { x: bat.x + (kes.x - bat.x) * 0.63, y: bat.y + (kes.y - bat.y) * 0.63 }; drawTracer(ctx, a.x, a.y, b.x, b.y, PAL.redGlow, 2.4); }
+
+  // unit bars (screen aligned)
+  drawUnitBar(ctx, me.x, me.y - 80, { w: 96, hp: 3420, max: 4800, shield: 340, team: 'blue', self: true, level: 11, cap: 0.58, lost: 180 });
+  drawUnitBar(ctx, war.x, war.y - 78, { w: 90, hp: 1380, max: 4100, team: 'red', level: 9, name: 'Ressler', lost: 412 });
+  drawUnitBar(ctx, kes.x, kes.y - 62, { w: 80, hp: 1650, max: 2650, team: 'blue', level: 9, name: 'Vex' });
+  drawUnitBar(ctx, aeg.x, aeg.y - 72, { w: 84, hp: 3280, max: 3700, team: 'blue', level: 10, name: 'Halyard' });
+  drawUnitBar(ctx, lb.x, lb.y - 60, { w: 82, hp: 2210, max: 3000, team: 'red', level: 10, name: 'Calder' });
+  drawUnitBar(ctx, bat.x, bat.y + 86, { w: 110, hp: 5200, max: 6000, team: 'red', level: '▲' });
+  bEsc.forEach((p, i) => { const w = 30, h = 3; ctx.fillStyle = 'rgba(5,8,13,0.9)'; ctx.fillRect(p.x - w / 2 - 1, p.y - 40, w + 2, h + 2); ctx.fillStyle = PAL.blue; ctx.fillRect(p.x - w / 2, p.y - 39, w * [0.8, 0.45, 1][i], h); });
+  rEsc.slice(0, 2).forEach((p, i) => { const w = 30, h = 3; ctx.fillStyle = 'rgba(5,8,13,0.9)'; ctx.fillRect(p.x - w / 2 - 1, p.y - 40, w + 2, h + 2); ctx.fillStyle = PAL.red; ctx.fillRect(p.x - w / 2, p.y - 39, w * [0.35, 0.7][i], h); });
+
+  // damage numbers
+  drawDamage(ctx, war.x + 88, war.y - 112, '1,184', { color: PAL.amber, size: 24, tag: 'CRIT' });
+  drawDamage(ctx, war.x + 4, war.y - 122, '412', { size: 17 });
+  drawDamage(ctx, me.x + 84, me.y - 100, '96', { size: 14, color: PAL.redGlow });
+  drawDamage(ctx, rEsc[2].x, rEsc[2].y - 44, '+24', { size: 14, color: PAL.amber });
+
+  // hover target + cursor
+  drawTargetBrackets(ctx, war.x, war.y, 90);
+  drawAttackCursor(ctx, war.x + 12, war.y + 6);
+
+  // ---- HUD canvases
+  const pc = document.getElementById('portrait').getContext('2d'); pc.scale(2, 2);
+  pc.fillStyle = '#070C13'; pc.fillRect(0, 0, 118, 118); drawGrid(pc, 118, 118, { cell: 12, major: 4, alpha: 0.6 });
+  drawShip(pc, SHIPS.bastion, { x: 59, y: 66, angle: 0.62, scale: 0.5, team: 'blue', number: '05', plume: 0.5 });
+  document.querySelectorAll('.mate canvas').forEach(c => { const x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = '#070C13'; x.fillRect(0, 0, 36, 36); const sp = SHIPS[c.dataset.k]; drawShip(x, sp, { x: 18, y: 18, angle: 0.785, scale: 40 / sp.L, team: 'blue', plume: 0.3 }); if (c.closest('.dead')) { x.fillStyle = 'rgba(5,8,13,0.6)'; x.fillRect(0, 0, 36, 36); } });
+  const mc = document.getElementById('mini').getContext('2d'); mc.scale(2, 2);
+  drawChart(mc, 0, 0, 282, { mode: 'mini', destroyed: { blue: [1, 3], red: [1, 3, 5] },
+    units: [{ x: 560, y: 445, team: 'blue', self: true, a: 1.2 }, { x: 545, y: 410, team: 'blue', a: 1.1 }, { x: 505, y: 480, team: 'blue', a: 1.1 }, { x: 130, y: 300, team: 'blue', a: 0 }, { x: 650, y: 380, team: 'red', a: 4.2 }, { x: 700, y: 410, team: 'red', a: 4.3 }, { x: 760, y: 840, team: 'red', a: 4.5 }, { x: 330, y: 110, team: 'red', a: 4.7 },
+      ...[[590, 420], [600, 430], [580, 440], [620, 400], [630, 410], [612, 420]].map(([x, y], i) => ({ x, y, team: i < 3 ? 'blue' : 'red', kind: 'escort' }))],
+    pings: [{ x: 682, y: 682, c: PAL.amber }], camera: { x: 470, y: 380, w: 210, h: 118 } });
+});
+</script></body></html>

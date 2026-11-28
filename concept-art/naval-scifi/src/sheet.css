@@ -1,0 +1,17 @@
+.hdr{position:absolute;left:64px;right:64px;top:40px;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--panel-edge);padding-bottom:16px;}
+.eyebrow{font-family:'Chakra Petch';font-weight:600;font-size:14px;letter-spacing:4px;color:var(--muted);}
+.title{font-family:'Chakra Petch';font-weight:700;font-size:44px;letter-spacing:6px;line-height:1.05;color:var(--white);}
+.meta{text-align:right;font-family:'Chakra Petch';font-weight:600;font-size:14px;letter-spacing:3px;color:var(--white);line-height:1.6}
+.meta span{font-family:'Barlow Condensed';font-weight:500;letter-spacing:1px;color:var(--muted);font-size:16px}
+.col{position:absolute;top:736px;width:320px;}
+.col .code{font-size:13px;letter-spacing:3px;color:var(--blue-glow);font-weight:600}
+.col .name{font-size:30px;font-weight:700;letter-spacing:4px;color:var(--white);line-height:1.05}
+.col .cls{font-size:17px;color:var(--muted);letter-spacing:.5px;margin:2px 0 10px}
+.col .cls em{color:var(--panel-edge);font-style:normal;padding:0 4px}
+.stat{display:flex;align-items:center;justify-content:space-between;height:17px;font-family:'Chakra Petch';font-size:11px;font-weight:600;letter-spacing:2px;color:var(--muted)}
+.stat i{display:flex;gap:3px}
+.stat b{display:block;width:34px;height:6px;background:var(--h1);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
+.stat b.on{background:var(--h5)}
+.tests{display:flex;justify-content:space-between;margin-top:12px;border-top:1px solid var(--panel-edge);padding-top:6px}
+.tests label{font-family:'Chakra Petch';font-size:10px;font-weight:600;letter-spacing:2px;color:var(--muted)}
+.tests div{width:150px}

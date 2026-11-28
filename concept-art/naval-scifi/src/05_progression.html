@@ -1,0 +1,200 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="hud.css">
+<script src="kit.js"></script><script src="boot.js"></script>
+<style>
+.nav{position:absolute;left:0;right:0;top:0;height:64px;background:rgba(7,12,19,.94);border-bottom:1px solid var(--panel-edge);display:flex;align-items:center;padding:0 32px;gap:36px}
+.nav .logo{font-family:'Chakra Petch';font-weight:700;font-size:20px;letter-spacing:6px;color:var(--white);margin-right:24px}
+.nav .logo span{color:var(--muted);font-size:12px;letter-spacing:3px;margin-left:10px}
+.nav .tab{font-family:'Chakra Petch';font-weight:600;font-size:14px;letter-spacing:3px;color:var(--muted);height:64px;display:flex;align-items:center;position:relative}
+.nav .tab.on{color:var(--white)} .nav .tab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--white)}
+.nav .cur{margin-left:auto;display:flex;gap:26px}
+.nav .cur div{display:flex;align-items:center;gap:8px}
+.nav .cur svg{width:18px;height:18px;fill:none;stroke-width:1.8}
+.nav .cur .num{font-size:17px}
+.col{position:absolute;top:88px;bottom:104px}
+.L{left:28px;width:400px}.R{right:28px;width:452px}
+.sec{font-family:'Chakra Petch';font-weight:700;font-size:12px;letter-spacing:3px;color:var(--muted);display:flex;justify-content:space-between;border-bottom:1px solid var(--panel-edge);padding-bottom:6px;margin-bottom:10px}
+.cmdr{position:relative;height:150px;padding:16px 18px;box-sizing:border-box;margin-bottom:22px}
+.cmdr .rk{position:absolute;left:18px;top:18px;width:84px;height:84px}
+.cmdr .who{position:absolute;left:118px;top:16px;right:18px}
+.cmdr .who .n{font-family:'Chakra Petch';font-weight:700;font-size:22px;letter-spacing:3px;color:var(--white)}
+.cmdr .who .t{font-size:17px;color:var(--amber);font-weight:600;letter-spacing:.5px}
+.cmdr .who .s{font-size:15px;color:var(--muted);margin-top:4px}
+.cmdr .xp{position:absolute;left:18px;right:18px;bottom:16px}
+.cmdr .xp .b{height:8px;background:#2A2410;margin-top:5px;position:relative}
+.cmdr .xp .b i{position:absolute;left:0;top:0;bottom:0;width:78%;background:var(--amber)}
+.cmdr .xp .b u{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--panel-edge)}
+.cmdr .xp .row{display:flex;justify-content:space-between}
+.hull{position:relative;height:74px;margin-bottom:8px;display:flex;align-items:center;gap:14px;padding:0 16px 0 10px;box-sizing:border-box}
+.hull canvas{width:120px;height:56px;flex:none}
+.hull .n{font-family:'Chakra Petch';font-weight:700;font-size:16px;letter-spacing:3px;color:var(--white)}
+.hull .c{font-size:15px;color:var(--muted)}
+.hull .m{margin-left:auto;text-align:right}
+.hull .pips{display:flex;gap:3px;justify-content:flex-end;margin-top:4px}
+.hull .pips b{width:12px;height:5px;background:var(--h2)} .hull .pips b.on{background:var(--h5)}
+.hull.sel{border-color:var(--white)} .hull.sel::after{content:'';position:absolute;left:0;top:12px;bottom:12px;width:3px;background:var(--white)}
+.hull.lock .n{color:var(--muted)}
+.hull .cost{font-family:'Chakra Petch';font-weight:700;font-size:13px;color:var(--amber);letter-spacing:1px}
+.tree{position:relative;height:540px}
+.tree .colh{position:absolute;top:0;width:120px;text-align:center;font-family:'Chakra Petch';font-weight:700;font-size:12px;letter-spacing:3px;color:var(--white)}
+.node{position:absolute;width:64px;height:64px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0F1824;border:1px solid var(--h3);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.node svg{width:30px;height:30px;stroke:var(--h5);fill:none;stroke-width:2;stroke-linecap:square}
+.node.own{background:#1A2532;border-color:var(--h5)}
+.node.own::after{content:'';position:absolute;right:4px;top:4px;width:6px;height:6px;background:var(--hp)}
+.node.av{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)} .node.av svg{stroke:var(--amber)}
+.node.lk{border-style:dashed;border-color:var(--h2);background:rgba(15,24,36,.5)} .node.lk svg{stroke:var(--h3)}
+.node.sel{outline:2px solid var(--white);outline-offset:3px}
+.node .lv{position:absolute;left:5px;bottom:2px;font-family:'Chakra Petch';font-weight:700;font-size:10px;color:var(--muted)}
+.detail{padding:16px 18px;box-sizing:border-box;position:relative;height:178px}
+.detail .h{display:flex;justify-content:space-between;align-items:baseline}
+.detail .h b{font-family:'Chakra Petch';font-weight:700;font-size:18px;letter-spacing:3px;color:var(--white)}
+.detail p{margin:8px 0 10px;font-size:17px;line-height:1.28;color:var(--text)} .detail p em{font-style:normal;color:var(--white);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 18px;font-family:'Chakra Petch';font-weight:700;font-size:14px;letter-spacing:3px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.btn.pri{background:var(--amber);color:#1A1204}
+.btn.sec2{background:transparent;border:1px solid var(--h4);color:var(--white)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:88px;background:rgba(7,12,19,.94);border-top:1px solid var(--panel-edge);display:flex;align-items:center;padding:0 32px;gap:28px}
+.foot .q{font-size:17px;color:var(--muted)} .foot .q b{color:var(--white);font-weight:600}
+.foot .launch{margin-left:auto;height:56px;font-size:18px;padding:0 34px}
+.callout{position:absolute;width:236px;padding:10px 12px;box-sizing:border-box}
+.callout .k{font-family:'Chakra Petch';font-weight:700;font-size:11px;letter-spacing:2.5px;color:var(--muted)}
+.callout .n{font-family:'Chakra Petch';font-weight:700;font-size:15px;letter-spacing:1.5px;color:var(--white);margin-top:1px}
+.callout .pips{display:flex;gap:3px;margin-top:6px}
+.callout .pips b{flex:1;height:4px;background:var(--h2)} .callout .pips b.on{background:var(--h5)} .callout .pips b.nx{background:var(--amber)}
+.callout .s{font-size:14px;color:var(--muted);margin-top:5px;display:flex;justify-content:space-between}
+.callout .s span:last-child{color:var(--amber);font-family:'Chakra Petch';font-weight:700;font-size:12px}
+.dockhdr{position:absolute;left:470px;right:500px;top:88px;display:flex;justify-content:space-between;align-items:flex-end}
+.dockhdr .n{font-family:'Chakra Petch';font-weight:700;font-size:34px;letter-spacing:6px;color:var(--white);line-height:1}
+.dockhdr .c{font-size:17px;color:var(--muted)}
+</style></head>
+<body>
+<canvas id="world"></canvas>
+<div class="nav">
+  <div class="logo">KINCORE<span>ADMIRALTY</span></div>
+  <div class="tab">FLEET</div><div class="tab on">DRYDOCK</div><div class="tab">DOCTRINE</div><div class="tab">ARMORY</div><div class="tab">CAMPAIGN</div>
+  <div class="cur">
+    <div><svg viewBox="0 0 20 20" stroke="#CAD3DD"><path d="M3 7l7-4 7 4v6l-7 4-7-4z M3 7l7 4 7-4 M10 11v6"/></svg><span class="num">12,480</span><span class="lbl">ALLOY</span></div>
+    <div><svg viewBox="0 0 20 20" stroke="#F2B23A"><path d="M10 2l6 8-6 8-6-8z M10 6l3 4-3 4-3-4z"/></svg><span class="num" style="color:var(--amber)">36</span><span class="lbl">CORES</span></div>
+    <div><svg viewBox="0 0 20 20" stroke="#CAD3DD"><path d="M4 4h12v8l-6 5-6-5z M7 8h6"/></svg><span class="num">4</span><span class="lbl">MARKS</span></div>
+  </div>
+</div>
+
+<div class="col L">
+  <div class="pnl cmdr">
+    <svg class="rk" viewBox="0 0 84 84"><path d="M8 4h68l4 4v68l-4 4H8l-4-4V8z" fill="#0F1824" stroke="#F2B23A" stroke-width="1.5"/><path d="M42 14l3.5 7.5 8 .9-6 5.4 1.7 7.9-7.2-4.1-7.2 4.1 1.7-7.9-6-5.4 8-.9z" fill="#F2B23A"/><path d="M18 46l24 12 24-12M18 56l24 12 24-12" fill="none" stroke="#EEF3F8" stroke-width="5" stroke-linejoin="miter"/></svg>
+    <div class="who"><div class="n">CMDR. VALE</div><div class="t">Rank 14 · Commander</div><div class="s">Campaign: Sector 3 of 7 · 41 sorties</div></div>
+    <div class="xp"><div class="row"><span class="lbl">ADMIRALTY XP</span><span class="lbl"><span class="num" style="font-size:12px">6,240</span> / 8,000</span></div><div class="b"><i></i><u style="left:25%"></u><u style="left:50%"></u><u style="left:75%"></u></div></div>
+  </div>
+  <div class="sec"><span>HULL ROSTER</span><span>5 / 7</span></div>
+  <div id="roster"></div>
+  <div class="sec" style="margin-top:18px"><span>LAST SORTIE</span><span style="color:var(--hp)">VICTORY · 24:51</span></div>
+  <div class="pnl" style="position:relative;height:118px;padding:14px 18px;box-sizing:border-box">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div><div class="lbl">ALLOY</div><div class="num" style="font-size:22px">+1,240</div></div>
+      <div><div class="lbl">CORES</div><div class="num" style="font-size:22px;color:var(--amber)">+2</div></div>
+      <div><div class="lbl">XP</div><div class="num" style="font-size:22px">+860</div></div>
+    </div>
+    <div class="lbl" style="margin-top:14px;display:flex;justify-content:space-between"><span>WARDEN MASTERY 6 → 7</span><span class="num" style="font-size:12px">72%</span></div>
+    <div style="height:6px;background:var(--h1);margin-top:5px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:58%;background:var(--h5)"></i><i style="position:absolute;left:58%;top:0;bottom:0;width:14%;background:var(--amber)"></i></div>
+  </div>
+</div>
+
+<div class="dockhdr"><div><div class="lbl" style="color:var(--blue-glow)">DOCK 02 · CA-04</div><div class="n">WARDEN</div></div><div class="c">Heavy Cruiser · Bruiser · Mastery 6</div></div>
+<div id="callouts"></div>
+
+<div class="col R">
+  <div class="sec"><span>DOCTRINE · WARDEN</span><span>9 / 18 · <span style="color:var(--amber)">3 CORES</span></span></div>
+  <div class="tree" id="tree"></div>
+  <div class="pnl detail">
+    <div class="h"><b>REACTIVE PLATING</b><span class="lbl">ARMOR · TIER 3</span></div>
+    <p>Belt armor <em>+12%</em>. The first shell that hits you every <em>8 s</em> deals <em>40% less</em> damage and shows a white flare on the hull.</p>
+    <div style="display:flex;gap:10px;align-items:center"><span class="btn pri">COMMISSION · 3 ◆</span><span class="btn sec2">COMPARE</span></div>
+  </div>
+</div>
+
+<div class="foot">
+  <span class="btn sec2">◂ BACK</span>
+  <div class="q">Next sortie <b>Meridian Strait</b> · 5v5 · Difficulty <b>Captain</b> · Wingmen <b>4 / 4 ready</b></div>
+  <span class="btn pri launch">LAUNCH SORTIE ▸</span>
+</div>
+<script>
+const roster = [['warden','WARDEN','Heavy Cruiser',6,true],['bastion','BASTION','Battleship',4],['kestrel','KESTREL','Destroyer',3],['longbow','LONGBOW','Rail Monitor',0,false,'4,000'],['aegis','AEGIS','Drone Carrier',0,false,'2 MARKS']];
+document.getElementById('roster').innerHTML = roster.map(([k,n,c,m,sel,cost]) => `<div class="pnl hull ${sel?'sel':''} ${cost?'lock':''}"><canvas data-k="${k}" data-lock="${cost?1:0}" width="240" height="112"></canvas><div><div class="n">${n}</div><div class="c">${c}</div></div><div class="m">${cost?`<div class="lbl">LOCKED</div><div class="cost">${cost}</div>`:`<div class="lbl">MASTERY ${m}</div><div class="pips">${[1,2,3,4,5,6,7,8].map(i=>`<b class="${i<=m?'on':''}"></b>`).join('')}</div>`}</div></div>`).join('');
+// doctrine tree
+const I = {
+  gun:'M6 20V9l3-5 3 5v11M14 20V9l3-5 3 5v11', sight:'M12 3v5M12 16v5M3 12h5M16 12h5M12 8a4 4 0 1 0 .01 0',
+  rate:'M4 12h10M10 8l4 4-4 4M14 8l4 4-4 4', pierce:'M3 12h14M13 7l6 5-6 5M7 7v10',
+  plate:'M4 5h16v8l-8 7-8-7z', layer:'M4 6h16v4H4zM4 13h16v4H4z', flare:'M4 5h16v8l-8 7-8-7z M12 9v4M10 11h4', heal:'M12 5v14M5 12h14',
+  gear:'M12 8a4 4 0 1 0 .01 0M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
+  speed:'M4 7l6 5-6 5M11 7l6 5-6 5', cap:'M7 4h10v16H7zM10 2h4M10 9h4M10 13h4', radar:'M4 18a10 10 0 0 1 16 0M12 18l5-7M12 18a2 2 0 1 0 .01 0',
+};
+const cols = [['GUNNERY',[['gun','own',3],['sight','own',2],['rate','av',0],['pierce','lk',0]]],['ARMOR',[['plate','own',3],['layer','own',3],['flare','av sel',0],['heal','lk',0]]],['ENGINEERING',[['speed','own',2],['cap','own',1],['radar','lk',0],['gear','lk',0]]]];
+const tree = document.getElementById('tree'); let html = '';
+const CX = [70, 226, 382], Y0 = 44, DY = 122;
+let svg = `<svg style="position:absolute;inset:0;width:452px;height:540px" viewBox="0 0 452 540">`;
+cols.forEach(([h, nodes], i) => {
+  html += `<div class="colh" style="left:${CX[i]-60}px">${h}</div>`;
+  nodes.forEach(([ic, st, lv], j) => {
+    const y = Y0 + j * DY;
+    html += `<div class="node ${st}" style="left:${CX[i]-32}px;top:${y}px"><svg viewBox="0 0 24 24"><path d="${I[ic]}"/></svg>${lv?`<span class="lv">${lv}/3</span>`:''}</div>`;
+    if (j < 3) { const own = st.includes('own') && !nodes[j+1][1].includes('lk'); svg += `<path d="M${CX[i]} ${y+66}V${y+DY-2}" stroke="${own?'#CAD3DD':'#2A3B50'}" stroke-width="2" ${own?'':'stroke-dasharray="4 4"'} fill="none"/>`; }
+  });
+});
+// cross-links at 45 degrees (rule: UI lines are 0/45/90 only)
+svg += `<path d="M102 ${Y0+32+DY}h40l20 20h30" stroke="#2A3B50" stroke-width="2" fill="none" stroke-dasharray="4 4"/><path d="M258 ${Y0+32+DY*2}h40l20 -20h30" stroke="#2A3B50" stroke-width="2" fill="none" stroke-dasharray="4 4"/>`;
+svg += `</svg>`; tree.innerHTML = svg + html;
+// callouts around the docked hull
+const SC = 3.15, SX = 940, SY = 600;
+const callouts = [
+  { k: 'MAIN BATTERY', n: 'Mk III 203 mm Twin', p: [3,4], c: '1,200', at: [0, -34], box: [470, 300], side: 'L' },
+  { k: 'ARMOR BELT', n: 'Layered Belt · 180 mm', p: [4,5], c: '1,450', at: [-22, 10], box: [470, 560], side: 'L' },
+  { k: 'SECONDARY MOUNTS', n: 'Twin 88 mm DP', p: [2,4], c: '600', at: [-17, 24], box: [470, 770], side: 'L' },
+  { k: 'BRIDGE SYSTEMS', n: 'Fire Control Suite II', p: [2,5], c: '900', at: [0, -7], box: [1186, 500], side: 'R' },
+  { k: 'POINT DEFENSE', n: 'PD Cluster · 4 mounts', p: [1,3], c: '450', at: [19, -30], box: [1186, 300], side: 'R' },
+  { k: 'DRIVE', n: 'Triple Ion Drive', p: [3,5], c: '1,100', at: [8, 79], box: [1186, 770], side: 'R' },
+];
+document.getElementById('callouts').innerHTML = callouts.map(c => `<div class="pnl callout" style="left:${c.box[0]}px;top:${c.box[1]}px"><div class="k">${c.k}</div><div class="n">${c.n}</div><div class="pips">${[1,2,3,4,5].slice(0,c.p[1]).map(i=>`<b class="${i<=c.p[0]?'on':i===c.p[0]+1?'nx':''}"></b>`).join('')}</div><div class="s"><span>Next tier</span><span>${c.c} ALLOY</span></div></div>`).join('');
+
+boot(ctx => {
+  drawSpace(ctx, 1920, 1080, { seed: 31, dust: 3 });
+  // drydock basin
+  const dx = 700, dy = 150, dw = 480, dh = 860;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(dx + 10, dy + 14, dw, dh);
+  const wall = chamferRect(dx + dw / 2, dy + dh / 2, dw, dh, 26); litFill(ctx, wall, 0, PAL.h1, dw, 0.12); litEdges(ctx, wall, 0, 1);
+  const basin = chamferRect(dx + dw / 2, dy + dh / 2, dw - 44, dh - 44, 16); ctx.fillStyle = '#0A111A'; path(ctx, basin); ctx.fill(); litEdges(ctx, basin, Math.PI, 1, 0.8);
+  ctx.save(); path(ctx, basin); ctx.clip(); drawGrid(ctx, 1920, 1080, { cell: 24, major: 5, ox: dx + 22, oy: dy + 22, alpha: 0.7 });
+  ctx.fillStyle = rgba(PAL.white, 0.05); ctx.font = "700 120px 'Chakra Petch'"; ctx.textAlign = 'center'; ctx.save(); ctx.translate(dx + dw / 2, dy + dh - 70); ctx.fillText('02', 0, 0); ctx.restore();
+  // keel blocks
+  for (let i = 0; i < 12; i++) { const y = dy + 120 + i * 56; [-1, 1].forEach(m => { const b = chamferRect(SX + m * 50, y, 16, 26, 3); ctx.fillStyle = PAL.h2; path(ctx, b); ctx.fill(); litEdges(ctx, b, 0, 1); }); }
+  ctx.restore();
+  // rails on the dock walls + bollards
+  ctx.fillStyle = PAL.h0; ctx.fillRect(dx + 8, dy + 30, 4, dh - 60); ctx.fillRect(dx + dw - 12, dy + 30, 4, dh - 60);
+  for (let y = dy + 40; y < dy + dh - 30; y += 70) [dx + 16, dx + dw - 16].forEach(x => { ctx.fillStyle = PAL.h4; ctx.fillRect(x - 2, y - 2, 4, 4); });
+  // hazard band at the gate
+  ctx.save(); ctx.beginPath(); ctx.rect(dx + 30, dy + dh - 20, dw - 60, 12); ctx.clip(); ctx.fillStyle = '#1A1204'; ctx.fillRect(dx, dy + dh - 20, dw, 12); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 6; for (let x = dx; x < dx + dw + 20; x += 16) { ctx.beginPath(); ctx.moveTo(x, dy + dh - 8); ctx.lineTo(x + 12, dy + dh - 20); ctx.stroke(); } ctx.restore();
+  // work lights
+  [[dx + 22, dy + 22], [dx + dw - 22, dy + 22], [dx + 22, dy + dh - 22], [dx + dw - 22, dy + dh - 22]].forEach(([x, y]) => { glowDot(ctx, x, y, 60, PAL.window, 0.12); glowDot(ctx, x, y, 6, PAL.white, 0.9); });
+  // the ship
+  drawShip(ctx, SHIPS.warden, { x: SX, y: SY, angle: 0, scale: SC, team: 'blue', number: '04', plume: 0 });
+  // gantry crane bridge across the stern (over the ship, with its own shadow)
+  const gy = SY + 52 * SC;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(dx + 6 + 12, gy - 10 + 16, dw - 12, 20);
+  const gb = [[dx + 4, gy - 11], [dx + dw - 4, gy - 11], [dx + dw - 4, gy + 11], [dx + 4, gy + 11]]; litFill(ctx, gb, 0, PAL.h3, 30, 0.15); litEdges(ctx, gb, 0, 1);
+  ctx.strokeStyle = rgba(PAL.h0, 0.7); ctx.lineWidth = 1; for (let x = dx + 14; x < dx + dw - 10; x += 14) { ctx.beginPath(); ctx.moveTo(x, gy - 11); ctx.lineTo(x + 14, gy + 11); ctx.stroke(); }
+  const trolley = chamferRect(SX + 30, gy, 40, 30, 5); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.save(); ctx.translate(6, 8); path(ctx, trolley); ctx.fill(); ctx.restore(); litFill(ctx, trolley, 0, PAL.h4, 40, 0.2); litEdges(ctx, trolley, 0, 1);
+  ctx.save(); ctx.beginPath(); ctx.rect(SX + 14, gy - 6, 32, 4); ctx.clip(); ctx.fillStyle = '#1A1204'; ctx.fillRect(SX + 14, gy - 6, 32, 4); ctx.strokeStyle = PAL.amber; ctx.lineWidth = 2; for (let x = SX + 10; x < SX + 50; x += 6) { ctx.beginPath(); ctx.moveTo(x, gy - 2); ctx.lineTo(x + 4, gy - 6); ctx.stroke(); } ctx.restore();
+  [[dx + 4, gy], [dx + dw - 4, gy]].forEach(([x, y]) => { const t = chamferRect(x, y, 22, 34, 4); litFill(ctx, t, 0, PAL.h2, 22, 0.2); litEdges(ctx, t, 0, 1); glowDot(ctx, x, y - 12, 5, PAL.amber, 0.9); });
+  // leader lines (0/45/90 only) from callout boxes to hull points
+  ctx.strokeStyle = rgba(PAL.h5, 0.75); ctx.lineWidth = 1;
+  callouts.forEach(c => {
+    const tx = SX + c.at[0] * SC, ty = SY + c.at[1] * SC;
+    const bx = c.side === 'L' ? c.box[0] + 236 : c.box[0], by = c.box[1] + 34;
+    const dyy = ty - by, ex = c.side === 'L' ? tx - Math.abs(dyy) : tx + Math.abs(dyy);
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, by); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = PAL.white; ctx.fillRect(tx - 3, ty - 3, 6, 6); ctx.strokeStyle = rgba(PAL.white, 0.5); ctx.strokeRect(tx - 6.5, ty - 6.5, 13, 13); ctx.strokeStyle = rgba(PAL.h5, 0.75);
+  });
+  // roster thumbnails
+  document.querySelectorAll('.hull canvas').forEach(c => { const x = c.getContext('2d'); x.scale(2, 2); const sp = SHIPS[c.dataset.k];
+    if (c.dataset.lock === '1') drawSilhouette(x, sp, 60, 28, Math.PI / 2, 110, PAL.h2);
+    else drawShip(x, sp, { x: 60, y: 28, angle: Math.PI / 2, scale: 108 / (sp.L + 20), team: 'blue', plume: 0.2 }); });
+});
+</script></body></html>
